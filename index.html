@@ -2,71 +2,26 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>공고 보드</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>공고 보드 · 사진·영상·행사</title>
   <script>
-    // Apply the palette before the first paint, even when storage is unavailable.
-    let savedTheme;
-    try { savedTheme = localStorage.getItem('theme'); } catch {}
-    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-    document.documentElement.dataset.theme = ['light','dark'].includes(savedTheme)
-      ? savedTheme : systemTheme.matches ? 'dark' : 'light';
+    (() => {
+      let theme;
+      try { theme = localStorage.getItem('board.theme'); } catch {}
+      document.documentElement.dataset.theme = ['light','dark'].includes(theme) ? theme :
+        matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    })();
   </script>
-  <link rel="stylesheet" href="./assets/style.css">
-  <script defer src="./assets/app.js"></script>
-  <script type="module" src="./assets/auth.js"></script>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/style.css?v=5.2">
+  <script type="module" src="assets/app.js?v=5.2"></script>
 </head>
 <body>
-  <header><div class="wrap">
-    <a class="brand" href="#/">공고 보드</a>
-    <nav aria-label="주 메뉴"></nav>
-    <label class="search">
-      <input id="query" type="search" placeholder="공고명·기관·과업 검색" aria-label="공고명·기관·과업·공고번호 검색" aria-keyshortcuts="/" autocomplete="off">
-      <kbd>/</kbd>
-    </label>
-    <span id="updated"></span>
-    <button id="theme" type="button" aria-label="다크 모드"></button>
-    <button id="login" disabled>Google 로그인</button>
-  </div></header>
-  <main class="wrap">
-    <p id="status" role="status">자료 불러오는 중…</p>
-    <section id="board" hidden aria-label="전체 공고">
-      <div class="kpis strip" role="group" aria-label="빠른 필터"></div>
-      <div id="filters" class="panel">
-        <div class="strip" id="categories" role="group" aria-label="분야"><span>분야</span></div>
-        <div class="strip" id="conditions" role="group" aria-label="조건"><span>조건</span></div>
-        <label class="amount-filter">금액
-          <select id="amount" aria-label="금액 구간">
-            <option value="">전체</option><option value="low">1천만 미만</option>
-            <option value="mid">1천만~5천만</option><option value="high">5천만~2억</option>
-            <option value="large">2억 이상</option>
-          </select>
-        </label>
-      </div>
-      <div class="results">
-        <span id="count" aria-live="polite"></span><span>·</span>
-        <label>정렬: <select id="sort" aria-label="정렬 기준과 방향"></select></label>
-        <span>·</span><button id="reset">필터 초기화</button>
-      </div>
-      <div class="panel listing">
-        <table class="bids" aria-label="공고 목록">
-          <thead><tr>
-            <th scope="col"><button data-sort="cat">분야</button></th>
-            <th scope="col"><button data-sort="title">공고명 · 과업</button></th>
-            <th scope="col"><button data-sort="org">발주처 · 지역</button></th>
-            <th scope="col"><button data-sort="amount">금액</button></th>
-            <th scope="col"><button data-sort="unit">건당 단가</button></th>
-            <th scope="col"><button data-sort="deadline">마감</button></th>
-            <th scope="col"><button data-sort="conditions">조건 요약</button></th>
-          </tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-        <div id="empty" hidden>조건에 맞는 공고가 없습니다. <button>필터 초기화</button></div>
-      </div>
-      <footer class="panel collection"></footer>
-    </section>
-    <section id="progress" hidden></section>
-    <section id="sources" hidden aria-label="자료 출처"></section>
-  </main>
+  <a class="skip" href="#content">본문으로</a>
+  <header id="bar"></header>
+  <main id="content" tabindex="-1"><p>공고 불러오는 중…</p></main>
+  <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+  <aside id="alert" role="alert" hidden></aside>
+  <div id="toast" role="status" hidden></div>
 </body>
 </html>
