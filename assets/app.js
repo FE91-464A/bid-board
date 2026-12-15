@@ -82,12 +82,13 @@ function deadlines(b) {
   // Keep date slashes and time ranges intact. Labels may follow the time.
   const parts = text.split(/\s+\/\s+|[·;,\n]|\s*\((?=등록|촬영)|(?<=\d)\s+(?=(?:(?:입찰)?참가\s*(?:자격\s*)?등록|제출|접수|개찰)(?:\s*마감)?\s*[:(일\d])/);
   for (const part of parts) {
+    if (/참고|충돌|요청서엔|요청서에는|RFP엔/.test(part)) continue;
     const event = readEvent(part,submission?.date || ref);
     if (!event) continue;
     if (/개찰/.test(part)) opening = event;
     else if (registrationPattern.test(part)) registration = event;
     else if (!/촬영|^평가|^활동|^선정/.test(part.trim()) &&
-      (/제출|접수|마감|제안|가격입찰/.test(part) || (!/개찰/.test(text) && event.date===ref))) {
+      (/제출|접수|마감|제안서\s*(?:제출|접수)|가격입찰/.test(part) || (!/개찰/.test(text) && event.date===ref))) {
       if (!submission || event.at < submission.at) submission = event;
     }
   }
@@ -179,7 +180,7 @@ const badge = b => tag(b.state,'s'+stages.indexOf(b.state));
 const due = b => b.deadline ? md(b.deadline)+(b.time ? ' '+b.time : '') : '접수 마감 미확인';
 const detailURL = b => '#/'+b.cat+'?id='+encodeURIComponent(b.id)+(b.closed?'&past=on':'');
 const active = b => b.group === '진행 중';
-const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^(공고문 확인 필요|미확인.*|모름)$/,'');
+const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^(단가 미확인)\s*\(.*$/,'$1').replace(/^(공고문 확인 필요|미확인.*|모름)$/,'');
 const man = n => Math.round(n/10000).toLocaleString('ko-KR')+'만';
 function unitFormula(b) {
   const m = clean(b.unit).match(/=\s*(?:총액\s*)?([\d,]+)(?:원)?(?:\(([^)]*)\))?\s*÷\s*(?:수량\s*)?(?:연\s*)?([\d,.]+)\s*([^\s(]+)/);
@@ -294,7 +295,7 @@ function decisionCards(open, current=Date.now()) {
 function renderHome(open) {
   const week = open.filter(b=>within(b,7)).sort(byDeadline);
   const todayBids = week.filter(b=>!b.days);
-  const blocked = bids.filter(b=>b.pick?.blocker?.trim()).sort(byDeadline);
+  const blocked = bids.filter(b=>active(b) && b.pick?.blocker?.trim()).sort(byDeadline);
   const count = stage => bids.filter(b=>b.state===stage).length;
   const date = new Date(today);
   const weekday = d => '일월화수목금토'[d.getUTCDay()];
@@ -687,7 +688,7 @@ async function start() {
     const {bid,stage}=e.target.dataset;
     if (savePick && stage) {
       const b=bids[bid];
-      const patch=stage==='패스'?{choice:'패스'}:{choice:'진행',stage,pass_reason:''};
+      const patch=stage==='패스'?{choice:'패스',rank:null,blocker:''}:{choice:'진행',stage,pass_reason:''};
       if (!b.pick) Object.assign(patch,{done:0,owner:'',blocker:'',next:'',rank:null,pass_reason:'',stage:patch.stage||stages[0]});
       savePick(b.id,patch);
       return;
@@ -729,6 +730,9 @@ async function start() {
   };
   // Update visible registration warnings without rebuilding open details or forms.
   setInterval(()=>{
+    // 날짜가 바뀌거나 열린 공고 마감 시각이 지나면, 입력 중이 아닐 때 다시 계산
+    const crossed = dayKST(Date.now())!==today || bids.some(b=>!b.closed && b.end!==Infinity && b.end<Date.now());
+    if (crossed && !document.activeElement?.matches('input,textarea,select')) { location.reload(); return; }
     const task = $('#progress .upcoming');
     if (task && !$('#progress').hidden) {
       const next = progressIntro(bids.filter(b=>b.pick?.choice==='진행'));
