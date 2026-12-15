@@ -81,7 +81,7 @@ function account(){
 function themeOptions(){return `<div class="row">${['light','dark','system'].map((v,i)=>btn(['라이트','다크','시스템'][i],'theme',v,read('theme','system')===v?'chip active':'chip')).join('')}</div>`}
 function nav(){
   const correction=bids.some(b=>b.change&&b.pick.choice==='진행'&&b.pick.ack!==b.change);
-  return [['','공고'],['progress','진행'+(correction?' •':'')],['qual','자격'+(authorized()?'':' 🔒')],['sources','수집 상태'],['admin','관리'+(admin()?'':' 🔒')]].map(([k,t])=>
+  return [['','공고'],['progress','진행'+(correction?' •':'')],['qual','자격'],['sources','수집 상태'],['admin','관리'+(admin()?'':' 🔒')]].map(([k,t])=>
     `<a class="${(k===''?(listing()||page==='bid'):k===page)?'current':''}" href="${route(k)}">${t}${k==='sources'?dot():''}</a>`).join('');
 }
 function dot(){if(meta.failed_count==null&&!meta.failed?.length)return '<span class="dot warn">● 수집 확인</span>';const n=meta.failed?.length||0;return `<span class="dot ${n?'warn':'ok'}" title="수집 실패 ${n}곳">● ${n?'실패 '+n+'곳':'정상'}</span>`}
@@ -431,21 +431,34 @@ function progress(){
 const profileRow=k=>session.profile?.rows?.find(r=>profileKey(r)===k)||{};
 const allKeys=()=>unique([...bids.flatMap(keysOf),...(session.profile?.rows||[]).map(profileKey),'사업자등록증','법인등기부등본','인감증명서','신용평가등급']);
 function qualifications(){
-  if(!authorized())return gate('자격·서류');
-  if(!session.profile)return title('자격·서류')+info(session.profileMissing?'아직 회사 프로필을 읽을 수 없습니다. 관리자에게 공유 설정을 요청하세요.':'회사 자격을 불러오는 중…');
-  const list=available(),keys=allKeys(),n=list.length;
+  const compareCompany=!!(session.user&&authorized()&&session.profile);
+  const list=available(),n=list.length;
   if(id){
-    const {list:required,gained}=statsFor(id),row=profileRow(id);
+    const {list:required,gained}=compareCompany?statsFor(id):{list:list.filter(b=>keysOf(b).includes(id))};
+    const row=compareCompany?profileRow(id):null;
+    const assume=compareCompany&&params.assume;
+    const shown=assume?gained:required;
     const g=Array.isArray(guide)?guide.find(x=>x.key===id):guide[id];
     const official=/직접생산/.test(id)?['https://www.smpp.go.kr/','공공구매종합정보망']:/중소기업/.test(id)?['https://sminfo.mss.go.kr/','중소기업현황정보시스템']:/사업자등록/.test(id)?['https://www.hometax.go.kr/','국세청 홈택스']:['https://www.g2b.go.kr/','나라장터'];
     const details=g?(['C','D'].includes(g.grade)?'<p class="warn">참고 자료 · 비용과 기간은 신청 전 기관에 확인하세요.</p>':'')+Object.entries(g).filter(([k])=>!['key','note','memo','file','path'].includes(k)).map(([k,v])=>line(esc(({name:'자격명',org:'기관',apply:'신청 경로',valid:'유효기간',solo:'개인사업자',link:'공식 출처',agency:'기관',cost:'비용',period:'기간',method:'신청',documents:'서류',url:'원문',grade:'확인 등급',validity:'유효기간',requirements:'요건'})[k]||k),link(v,'공식 안내 ↗')||esc(describe(v).replaceAll('[모름]','기관 확인 필요')))).join(''):'취득 방법 정리 중';
     return `<div class="narrow">${back('← 돌아가기')}${title(esc(label(id)),'열린 공고 '+n+'곳 중 '+required.length+'곳에서 요구')}
-      ${panel('회사 자격',`<div class="row">${badge(status(row),tone(status(row)))}${esc(row.expiry||'')}${admin()?btn('상태 편집','profile',id):''}</div>${admin()?`<p>${esc(row.memo)} ${esc(row.next)}</p>`:''}${row.edited?`<small>최근 편집 ${esc(row.updatedName)} · ${recent(row.edited)}</small>`:''}`)}
+      ${compareCompany?panel('회사 자격',`<div class="row">${badge(status(row),tone(status(row)))}${esc(row.expiry||'')}${admin()?btn('상태 편집','profile',id):''}</div>${admin()?`<p>${esc(row.memo)} ${esc(row.next)}</p>`:''}${row.edited?`<small>최근 편집 ${esc(row.updatedName)} · ${recent(row.edited)}</small>`:''}`):''}
       ${panel('취득 방법',details+'<p>'+(g?.link?'신청 전 공식 기관의 최신 안내를 확인하세요.':link(...official))+'</p>')}
-      ${panel('요구 공고',`<div class="row">${btn('갖췄다고 가정 · +'+gained.length+'곳','toggle','assume','chip '+(params.assume?'active':''),'aria-pressed="'+!!params.assume+'"')}<small>다른 제한 남음 ${required.filter(b=>!gained.includes(b)&&b.check.result!=='진행 가능').length}곳</small></div>`+(params.assume?gained:required).map(b=>`<div class="line bidLink"><a href="${esc(detailURL(b))}">${esc(b.title)}</a>${badge(params.assume?'가정 시 가능':b.check.result,params.assume?'ok':tone(b.check.result))}</div>`).join('')+((params.assume?gained:required).length?'':info('해당 공고가 없습니다.')))}
+      ${panel('요구 공고',(compareCompany?`<div class="row">${btn('갖췄다고 가정 · +'+gained.length+'곳','toggle','assume','chip '+(assume?'active':''),'aria-pressed="'+!!assume+'"')}<small>다른 제한 남음 ${required.filter(b=>!gained.includes(b)&&b.check.result!=='진행 가능').length}곳</small></div>`:'')+
+        (shown.map(b=>`<div class="line bidLink"><a href="${esc(detailURL(b))}">${esc(b.title)}</a>${compareCompany?badge(assume?'가정 시 가능':b.check.result,assume?'ok':tone(b.check.result)):''}</div>`).join('')||info('해당 공고가 없습니다.')))}
       </div>`;
   }
-  const stats=keys.map(key=>({key,...statsFor(key)})).sort((a,b)=>b.list.length-a.list.length);
+  if(!compareCompany){
+    const counts=new Map();
+    for(const b of list)for(const key of keysOf(b))counts.set(key,(counts.get(key)||0)+1);
+    const chart=[...counts].sort((a,b)=>b[1]-a[1]).map(([key,count])=>
+      `<a class="chart publicQual" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b><div class="track"><i style="width:${count*100/n}%"></i></div><span>${count} / ${n}곳</span><b>상세 ›</b></a>`
+    ).join('');
+    return title('자격·서류','열린 공고 '+n+'곳 중 조건별 요구 건수')+
+      (session.user?'':`<div class="row actions">로그인하면 회사 자격과 비교해 낼 수 있는 곳을 보여 줍니다 ${btn('로그인','login','','primary')}</div>`)+
+      panel('조건별 요구 빈도',chart||info('표시할 요구 조건이 없습니다.'));
+  }
+  const stats=allKeys().map(key=>({key,...statsFor(key)})).sort((a,b)=>b.list.length-a.list.length);
   return title('자격·서류','열린 공고 '+n+'곳과 회사 자격을 비교합니다. 미확인과 일부 보유도 부족한 조건에 포함합니다.')+
     `<div class="metrics">${['지금 낼 수 있는 곳','하나만 부족','둘 이상 부족'].map((t,i)=>`<a href="#/?gap=${i}">${t}<strong>${list.filter(b=>i===2?gaps(b)>=2:gaps(b)===i).length}곳</strong></a>`).join('')}</div>
     <div class="spread actions"><span>요구 조건 정리 중 ${list.filter(b=>!b.req.length).length}곳 · 회사 소재지 ${esc(session.profile.region||'미등록')}</span>${admin()?btn('소재지·공유 설정','share'):''}</div>
