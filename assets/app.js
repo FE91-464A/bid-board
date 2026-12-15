@@ -6,7 +6,7 @@ const fields = form.elements;
 const now = Date.now();
 const dayKST = ms => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
 const today = dayKST(now);
-const soonEnd = dayKST(now + 2 * 86400000);
+const DAY = 86400000;
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const clean = value => (value || '').replaceAll('[모름]', '미확인');
@@ -14,7 +14,7 @@ const link = (url, label, fallback) => /^https?:\/\//i.test(url)
   ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)} ↗</a>`
   : `<span>${escapeHTML(fallback)}</span>`;
 
-let bids, meta, mode;
+let bids, meta, page, choice, sortKey, dir;
 const expanded = new Set();
 
 function won(v) {
@@ -73,161 +73,6 @@ function prepare(b, index) {
     local:[b.region,b.org,b.title].some(v => v?.includes('인천'))};
 }
 
-function details(b) {
-  return [
-    ['제출 방법', b.methods.join(' · ') || '미확인'], ['접수 일정', b.deadline_text],
-    ['필요서류', b.docs], ['참가 조건', b.conds], ['공고번호', b.bid_no],
-    ['과업', b.work], ['지역', b.region], ['금액 원문', b.amount],
-    ...(b.unit ? [['단가·회당 환산', b.unit]] : []),
-    ['수집 출처', b.source], ['자료 확인 등급', b.grade]
-  ].map(([key,value]) => `<dt>${key}</dt><dd>${escapeHTML(clean(value) || '미확인')}</dd>`).join('');
-}
-
-function deadlineLabel(b) {
-  const date = b.deadline ? b.deadline.slice(5).replace('-', '/') + (b.time ? ' ' + b.time : ' · 시각 미확인') : b.deadline_text || '마감 미확인';
-  return escapeHTML(date) + (b.closed ? ' · 마감' : '');
-}
-
-function renderPriority() {
-  const queue = bids.filter(b => b.pick?.choice === '진행').sort((a,b) => a.pick.rank - b.pick.rank);
-  $('#queue').innerHTML = queue.map(b => `<li>
-    <span class="badge">${escapeHTML(b.pick.rank)}순위</span>
-    <b>${escapeHTML(b.title)}</b>
-    <span>마감 ${deadlineLabel(b)}</span>
-    <span>준비 ${escapeHTML(b.pick.step)}/5</span>
-    <span>다음 할 일 · ${escapeHTML(b.pick.next || '미정')}</span>
-  </li>`).join('') || '<li class="noPicks">아직 진행으로 정한 공고 없음</li>';
-}
-
-function row(b) {
-  const open = expanded.has(b.index);
-  const attrs = `aria-expanded="${open}" aria-controls="detail-${b.index}"`;
-  const pass = b.pick?.choice === '패스';
-  const badge = pass ? '<span class="badge">패스</span>' : b.pick
-    ? `<span class="badge">진행 ${escapeHTML(b.pick.rank)}순위</span>` : '';
-  const state = b.closed ? '' : !b.time ? 'unknown' : b.deadline === today ? 'today' : '';
-  const region = clean(b.region).replace(/^전국\(.*/, '전국');
-  const source = clean(b.source).replace(/ 원문\(상세조회\)/, '') || '출처 미확인';
-  return `<tr class="item${pass ? ' passed' : ''}" data-index="${b.index}">
-    <td class="category">${escapeHTML(b.cat)}</td>
-    <td><button class="title" ${attrs}>${badge}${escapeHTML(b.title)}</button>
-      <span class="sub desktopTask" title="${escapeHTML(b.task)}">${escapeHTML(b.task)}</span></td>
-    <td class="org">${escapeHTML(b.org)}${region ? `<span class="sub">${escapeHTML(region)}</span>` : ''}</td>
-    <td class="money">${escapeHTML(b.display)}<span class="sub task">${escapeHTML(b.task)}</span></td>
-    <td class="due"><span class="date ${state}">${deadlineLabel(b)}</span></td>
-    <td class="actions"><button class="detailButton" ${attrs}>${open ? '접기' : '상세'}</button>
-      <div class="origin"><span title="${escapeHTML(source)}">${escapeHTML(source)}</span>${link(b.link,'원문','원문 미확인')}</div></td>
-  </tr><tr id="detail-${b.index}" class="detail" ${open ? '' : 'hidden'}><td colspan="6"><dl>${details(b)}</dl></td></tr>`;
-}
-
-const headers = [...document.querySelectorAll('.bids [data-sort]')];
-const mobileSort = $('#mobileSort');
-const categories = ['사진', '영상', '행사기획'];
-const korean = new Intl.Collator('ko');
-let sortKey, dir;
-
-function compareNumbers(a, b, direction) {
-  if (!Number.isFinite(a)) return Number.isFinite(b) ? 1 : 0;
-  if (!Number.isFinite(b)) return -1;
-  return (a - b) * direction;
-}
-
-function compareBids(a, b) {
-  const passed = Number(a.pick?.choice === '패스') - Number(b.pick?.choice === '패스');
-  if (passed) return passed;
-  const direction = dir === 'desc' ? -1 : 1;
-  let diff;
-  if (sortKey === 'deadline') return compareNumbers(a.deadlineMinute, b.deadlineMinute, direction);
-  if (sortKey === 'amount') diff = compareNumbers(a.amountValue, b.amountValue, direction);
-  else if (sortKey === 'cat') diff = (categories.indexOf(a.cat) - categories.indexOf(b.cat)) * direction;
-  else diff = korean.compare(a[sortKey] || '', b[sortKey] || '') * direction;
-  return diff || compareNumbers(a.deadlineMinute, b.deadlineMinute, 1);
-}
-
-function syncSort() {
-  const active = headers.find(button => button.dataset.sort === sortKey);
-  for (const button of headers) {
-    if (button === active) button.parentElement.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
-    else button.parentElement.removeAttribute('aria-sort');
-  }
-  mobileSort.value = sortKey + '-' + dir;
-  if (mobileSort.selectedIndex < 0) {
-    mobileSort.querySelector('[hidden]').textContent = active.textContent + (dir === 'asc' ? ' ↑' : ' ↓');
-    mobileSort.value = 'custom';
-  }
-}
-
-function readURL() {
-  const params = new URLSearchParams(location.search);
-  for (const input of form.querySelectorAll('input,select[name]')) {
-    if (input.type === 'checkbox') input.checked = params.getAll(input.name).includes(input.value);
-    else input.value = params.get(input.name) || '';
-  }
-  for (const select of [fields.amount, fields.choice]) {
-    if (select.selectedIndex < 0) select.selectedIndex = 0;
-  }
-  const key = params.get('sort');
-  sortKey = headers.some(button => button.dataset.sort === key) ? key : 'deadline';
-  dir = key === sortKey && params.get('dir') === 'desc' ? 'desc' : 'asc';
-  mode = ['today','unknown'].includes(params.get('mode')) ? params.get('mode') : 'open';
-}
-
-function render() {
-  const params = new URLSearchParams(new FormData(form));
-  for (const name of ['q','amount','choice']) if (!params.get(name)) params.delete(name);
-  if (mode !== 'open') params.set('mode', mode);
-  params.set('sort', sortKey);
-  params.set('dir', dir);
-  syncSort();
-  const url = new URL(location.href);
-  url.search = params.toString();
-  history.replaceState(null, '', url);
-  const cats = params.getAll('cat');
-  const amount = fields.amount.value;
-  const choice = fields.choice.value;
-  const q = fields.q.value.trim().toLowerCase();
-  const past = fields.past.checked;
-  const soon = fields.soon.checked;
-  const local = fields.local.checked;
-  $('#catLabel').textContent = cats.length ? (cats.length === 1 ? cats[0] : '분야 ' + cats.length) : '분야 전체';
-  $('#catLabel').classList.toggle('active', !!cats.length);
-  fields.amount.classList.toggle('active', !!amount);
-  fields.choice.classList.toggle('active', !!choice);
-  const n = cats.length + Number(soon) + Number(local) + Number(!!amount) + Number(!!choice);
-  $('#more').textContent = `필터(${n})`;
-  $('#more').classList.toggle('active', n > 0);
-  const matches = bids.filter(b => b.search.includes(q) && (!cats.length || cats.includes(b.cat)) &&
-    (!choice || choice === (b.pick?.choice ?? '미결정')) &&
-    (!local || b.local) && (!amount || amount === b.band) &&
-    (!soon || (!b.closed && b.deadline >= today && b.deadline <= soonEnd)));
-  const lists = {
-    open:matches.filter(b => !b.closed),
-    today:matches.filter(b => !b.closed && b.deadline === today),
-    unknown:matches.filter(b => !b.closed && !b.time)
-  };
-  for (const button of document.querySelectorAll('[data-mode]')) {
-    const key = button.dataset.mode;
-    button.querySelector('strong').textContent = lists[key].length;
-    button.setAttribute('aria-pressed', key === mode && !past);
-  }
-  const results = past ? matches : lists[mode];
-  $('#count').innerHTML = `<b>현재 ${results.length}건</b> / 전체 ${meta.count}건`;
-  $('#rows').innerHTML = results.sort(compareBids).map(row).join('');
-  $('#empty').hidden = !!results.length;
-}
-
-function showPage() {
-  const sources = location.hash === '#sources';
-  $('#board').hidden = sources;
-  $('#sources').hidden = !sources;
-  for (const a of document.querySelectorAll('nav a')) {
-    if ((a.hash === '#sources') === sources) a.setAttribute('aria-current','page');
-    else a.removeAttribute('aria-current');
-  }
-  document.title = $('h1').textContent = sources ? '자료 출처' : '공고 보드';
-  window.scrollTo(0,0);
-}
-
 function sourceTables(data) {
   const groups = new Map();
   for (const item of data) {
@@ -247,91 +92,309 @@ async function load(name) {
   return response.json();
 }
 
-async function start() {
-  const [data, sources, metadata, decisions] = await Promise.all([
-    load('bids'), load('sources'), load('meta'), load('picks').catch(() => null)
-  ]);
-  meta = metadata;
-  const picks = new Map();
-  if (Array.isArray(decisions?.picks)) {
-    for (const pick of decisions.picks) {
-      if (pick?.choice === '진행' || pick?.choice === '패스') picks.set(pick.id, pick);
-    }
-  }
-  bids = data.map((b,i) => ({...prepare(b,i), pick:picks.get(b.id)}));
-  renderPriority();
-  const updated = Date.parse(decisions?.updated);
-  if (Number.isFinite(updated)) {
-    $('#pickUpdated').textContent = '결정 갱신 ' + new Date(updated + 9 * 3600000).toISOString().slice(11,16);
-    $('#pickUpdated').hidden = false;
-  }
-  $('#updated').textContent = '자료 갱신 ' + new Date(Date.parse(meta.updated) + 9 * 3600000)
-    .toISOString().slice(0,16).replaceAll('-','.').replace('T',' ') + ' KST';
-  $('#cats').innerHTML = Object.keys(meta.by_cat).map(cat =>
-    `<label><input type="checkbox" name="cat" value="${escapeHTML(cat)}">${escapeHTML(cat)}</label>`).join('');
-  sourceTables(sources);
-  readURL();
-  render();
-  showPage();
-  $('#status').hidden = true;
-  window.addEventListener('hashchange', showPage);
-  window.addEventListener('popstate', () => { readURL(); render(); });
-  for (const button of headers) {
-    button.addEventListener('click', () => {
-      dir = sortKey === button.dataset.sort && dir === 'asc' ? 'desc' : 'asc';
-      sortKey = button.dataset.sort;
-      render();
-    });
-  }
-  form.addEventListener('submit', e => e.preventDefault());
-  form.addEventListener('input', e => {
-    if (e.target === mobileSort) [sortKey, dir] = mobileSort.value.split('-');
-    if (e.target === fields.past) mode = 'open';
-    render();
-  });
-  form.addEventListener('reset', () => {
-    mode = 'open';
-    sortKey = 'deadline';
-    dir = 'asc';
-    queueMicrotask(render);
-  });
-  $('#summary').addEventListener('click', e => {
-    const button = e.target.closest('button');
-    if (!button) return;
-    mode = button.dataset.mode;
-    fields.past.checked = false;
-    render();
-  });
-  $('#more').onclick = e => {
-    const button = e.currentTarget;
-    button.setAttribute('aria-expanded', button.getAttribute('aria-expanded') !== 'true');
-  };
-  document.addEventListener('click', e => {
-    if (!e.target.closest('details')) $('details').open = false;
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && $('details').open) {
-      $('details').open = false;
-      $('#catLabel').focus();
-    }
-  });
-  $('#rows').onclick = e => {
-    const button = e.target.closest('button');
-    if (!button) return;
-    const item = button.closest('tr');
-    const index = Number(item.dataset.index);
-    const detail = item.nextElementSibling;
-    const open = detail.hidden;
-    const top = button.getBoundingClientRect().top;
-    if (open) expanded.add(index);
-    else expanded.delete(index);
-    detail.hidden = !open;
-    for (const control of item.querySelectorAll('button')) control.setAttribute('aria-expanded', open);
-    item.querySelector('.detailButton').textContent = open ? '접기' : '상세';
-    window.scrollBy(0, button.getBoundingClientRect().top - top);
-  };
+function compareNumbers(a, b, direction) {
+  if (!Number.isFinite(a)) return Number.isFinite(b) ? 1 : 0;
+  if (!Number.isFinite(b)) return -1;
+  return (a - b) * direction;
 }
 
-start().catch(() => {
-  $('#status').textContent = '자료 불러오기 실패 · 새로고침 필요';
+function compareBids(a, b) {
+  const passed = Number(a.pick?.choice === '패스') - Number(b.pick?.choice === '패스');
+  if (passed) return passed;
+  if (fields.local.checked && a.local !== b.local) return a.local ? -1 : 1;
+  const direction = dir === 'desc' ? -1 : 1;
+  let diff;
+  if (sortKey === 'deadline') return compareNumbers(a.deadlineMinute, b.deadlineMinute, direction);
+  if (sortKey === 'amount') diff = compareNumbers(a.amountValue, b.amountValue, direction);
+  else if (sortKey === 'cat') diff = (categories.indexOf(a.cat) - categories.indexOf(b.cat)) * direction;
+  else diff = korean.compare(a[sortKey] || '', b[sortKey] || '') * direction;
+  return diff || compareNumbers(a.deadlineMinute, b.deadlineMinute, 1);
+}
+
+const categories = ['사진','영상','행사'];
+const stages = ['검토중','진행결정','서류준비','견적','제출대기','제출완료','결과'];
+const tabs = ['전체','미결정','진행 중','제출완료','패스'];
+const korean = new Intl.Collator('ko');
+const headers = [...document.querySelectorAll('[data-sort]')];
+const mobileSort = $('#mobileSort');
+const esc = escapeHTML;
+const md = day => day?.slice(5,10).replace('-', '/') || '미확인';
+const byDeadline = (a,b) => compareNumbers(a.deadlineMinute,b.deadlineMinute,1);
+const within = (b,n) => !b.closed && b.days >= 0 && b.days < n;
+const tag = (name,style) => `<span class="chip ${style}">${esc(name)}</span>`;
+const catTag = b => tag(b.cat,'cat'+categories.indexOf(b.cat));
+const badge = b => tag(b.state,'s'+stages.indexOf(b.state));
+const due = b => b.deadline ? md(b.deadline)+(b.time ? ' '+b.time : '') : '마감 미확인';
+const detailURL = b => '#/'+b.cat+'?id='+encodeURIComponent(b.id)+(b.closed?'&past=on':'');
+const active = b => b.group === '진행 중';
+const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^공고문 확인 필요$/,'');
+function amount(b) {
+  if (b.amountValue != null) return /[~·]/.test(b.amount.split('(')[0]) ? b.display : won(b.amountValue);
+  return b.cat !== '행사' && /건당|회당|건별|1회/.test(b.amount) ? clean(b.amount) : '총액 미확인';
+}
+function dday(b,home=false) {
+  if (b.closed || !Number.isFinite(b.days)) return tag(b.closed?'마감':'미확인','s0');
+  return tag('D-'+b.days,b.days <= (home?0:1) ? 's4' : b.days<=7?'s2':'s0');
+}
+function decorate(raw,i,pick) {
+  const b = prepare(raw,i);
+  const state = !pick ? '미결정' : pick.choice === '패스' ? '패스' :
+    stages.includes(pick.stage) ? pick.stage : '진행결정';
+  const group = pick?.choice !== '진행' ? state : stages.indexOf(state)>=5 ? '제출완료' : '진행 중';
+  const done = Math.max(0,Math.min(5,Math.trunc(pick?.done ?? pick?.step) || 0));
+  const regionLabel = clean(b.region).replace(/^전국.*/, '전국').replace(/^지역제한 /,'');
+  const collected = raw.first_seen || '';
+  const dateOnly = /^\d{4}-\d\d-\d\d$/.test(collected);
+  const stamp = Date.parse(collected);
+  return {...b,pick,state,group,done,regionLabel,cat:b.cat==='행사기획'?'행사':b.cat,
+    days:(Date.parse(b.deadline)-Date.parse(today))/DAY,stamp,dateOnly,
+    fresh:dateOnly ? collected===today : stamp<=now && stamp>now-DAY};
+}
+function collection() {
+  const date = new Date(Date.parse(meta.updated)+9*3600000).toISOString();
+  const time = md(date)+' '+date.slice(11,16);
+  const stats = [meta.success_count!=null && '성공 '+meta.success_count+'곳',
+    meta.failed_count!=null && '실패 '+meta.failed_count+'곳'].filter(Boolean);
+  return ['수집 '+time,...(stats.length ? stats : ['공고 '+bids.length+'건'])].join(' · ');
+}
+function failedNote() {
+  return (meta.failed||[]).length ? '실패: '+meta.failed.map(f=>f.name).join(' · ')+' — 이곳 새 공고는 못 봤을 수 있어' : '';
+}
+function renderHome(open) {
+  const week = open.filter(b=>within(b,7)).sort(byDeadline);
+  const todayBids = week.filter(b=>!b.days);
+  const blocked = bids.filter(b=>b.pick?.blocker?.trim()).sort(byDeadline);
+  const count = stage => bids.filter(b=>b.state===stage).length;
+  const date = new Date(today);
+  const weekday = d => '일월화수목금토'[d.getUTCDay()];
+  const last = new Date(+date+6*DAY);
+  const kpis = [
+    ['오늘 마감',todayBids.length,'시각 미확인 '+todayBids.filter(b=>!b.time).length+'건',4],
+    ['이번 주 마감',week.length,md(last.toISOString())+'('+weekday(last)+')까지',2],
+    ['진행 중',bids.filter(active).length,`제출대기 ${count('제출대기')} · 서류준비 ${count('서류준비')}`,1],
+    ['새 공고',bids.filter(b=>b.fresh).length,bids.some(b=>b.stamp)?'지난 24시간 처음 잡힌 공고':'12/15 기준선 · 다음 수집부터 집계',5]
+  ];
+  $('#home').innerHTML = `
+    <div class="heading"><h1>오늘 볼 것</h1>${date.getUTCMonth()+1}월 ${date.getUTCDate()}일 (${weekday(date)}) 기준 · 열린 공고 ${open.length}건</div>
+    <div class="kpis">${kpis.map(([label,n,note,s])=>`<div class="s${s}"><b>${label}</b><strong>${n}건</strong><span>${note}</span></div>`).join('')}</div>
+    <section class="panel sequence"><div class="heading"><h2>진행 순서</h2>단계 변경 · 편집 권한자만</div>
+    <div class="steps">${stages.map((s,i)=>`<a class="s${i}" href="#/진행">${i+1}. ${s}<strong>${count(s)}건</strong></a>`).join('')}</div></section>
+    <div class="split"><section class="panel urgent"><div class="heading"><h2>마감 임박</h2>7일 안 · 마감 빠른 순</div>
+    ${week.slice(0,6).map(b=>`<a class="brief" href="${detailURL(b)}">${dday(b,true)}${catTag(b)}
+      <span class="subject">${esc(b.title)}<small>${esc(b.org)}</small></span><b>${esc(amount(b))}</b>
+      <small>${due(b).replace(md(today),'오늘')}</small>${badge(b)}</a>`).join('') || '<p>7일 안에 마감하는 공고 없음</p>'}
+    <a class="more" href="#/전체?range=7">마감 임박 ${week.length}건 전체 보기 →</a></section>
+    <section class="panel blockers"><h2>막힌 것 · 필요한 것</h2>
+    ${blocked.map(b=>`<a class="s2" href="${detailURL(b)}"><b>${esc(b.title)}</b>${esc(b.pick.blocker)} · 담당 ${esc(b.pick.owner||'미정')}</a>`).join('') || '<small>지금 막힌 것 없음</small>'}</section></div>
+    <div class="categories">${categories.map(cat=>{
+      const list=open.filter(b=>b.cat===cat).sort((a,b)=>compareNumbers(a.stamp,b.stamp,-1));
+      return `<section class="panel"><div class="heading">${catTag({cat})}<h2>${list.length}건</h2>열린 공고</div>
+        ${list.slice(0,3).map(b=>`<a href="${detailURL(b)}" class="recent">${esc(b.title)}<small>${esc(amount(b))} · ${md(b.deadline)}</small></a>`).join('')}
+        <a class="more" href="#/${cat}">${cat} 전체 보기 →</a></section>`;
+    }).join('')}</div>
+    <div class="panel collection"><b>수집 상태</b>${esc(collection())}${failedNote()?`<span class="fail-note">${esc(failedNote())}</span>`:''}<a href="#sources">자료 출처 ${esc(meta.sources_count)}곳 →</a></div>`;
+}
+function calendar(b) {
+  if (!b.deadline) return '';
+  const utc = ms => new Date(ms).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const start = b.time ? 'DTSTART:'+utc(b.deadlineMinute*60000) : 'DTSTART;VALUE=DATE:'+b.deadline.replaceAll('-','');
+  const title = b.title.replace(/([\\;,])/g,'\\$1').replace(/\r?\n|\r/g,'\\n');
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bid Board//KO','BEGIN:VEVENT',
+    'UID:'+encodeURIComponent(b.id)+'@bid-board','DTSTAMP:'+utc(Date.now()),start,
+    'SUMMARY:접수 마감 · '+title,'END:VEVENT','END:VCALENDAR',''];
+  const ics = lines.map(line=>line.match(/.{1,18}/gu)?.join('\r\n ') || '').join('\r\n');
+  return `<a download="마감-${esc(b.deadline)}.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}">캘린더에 추가(.ics)${b.time?'':' · 종일'}</a>`;
+}
+function details(b) {
+  const p = b.pick || {};
+  const info = [['참가 조건',b.conds],['필요 서류',b.docs],['제출 방법',[b.methods.join(' · '),b.deadline_text].filter(Boolean).join(' · ')],
+    ['진행 단계',[b.state,p.rank && p.rank+'순위',p.owner,p.next,p.blocker,p.pass_reason].filter(Boolean).join(' · ')]];
+  return `<dl>${info.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(clean(v)||'미확인')}</dd></div>`).join('')}</dl>
+    <div class="controls">${[...stages,'패스'].map((s,i)=>`<button disabled title="편집 권한자만" class="s${i}" aria-pressed="${s===b.state}">${s}</button>`).join('')}${calendar(b)}</div>
+    <details><summary>과업 · 금액 · 출처 상세</summary>${[b.work,b.cat==='행사' && /건당|회당|건별/.test(b.amount)?amount(b):b.amount,b.cat!=='행사'&&b.unit,b.region,b.bid_no,b.source,b.grade].filter(Boolean).map(v=>esc(clean(v))).join('<br>')}</details>`;
+}
+function row(b) {
+  const open = expanded.has(b.index);
+  const unit = unitTxt(b);
+  return `<tr class="item ${b.closed || b.state==='패스'?'muted':''}" data-index="${b.index}">
+    <td>${badge(b)}${b.pick?.rank?`<small>${esc(b.pick.rank)}순위</small>`:''}${page==='전체'?catTag(b):''}</td>
+    <td><button class="title" aria-expanded="${open}" aria-controls="detail-${b.index}">${esc(b.title)}</button>
+    <small title="${esc(b.task)}">${esc(clean(b.work)||b.task)}</small></td>
+    <td>${esc(b.org)}<small>${esc(b.regionLabel)}</small></td>
+    <td class="money">${esc(amount(b))}${unit && b.amountValue!=null?`<small>${esc(unit)}</small>`:''}</td>
+    <td>${due(b)}<div>${dday(b)}${b.deadline&&!b.time?' <small class="inline">시각 미확인</small>':''}</div></td>
+    <td><small>${esc(clean(b.source).replace(/ 원문\(상세조회\)/,''))}</small>${link(b.link,'원문 열기','원문 미확인')}</td>
+  </tr><tr class="detail" id="detail-${b.index}" ${open?'':'hidden'}><td colspan="6">${open?details(b):''}</td></tr>`;
+}
+function renderList(save=true) {
+  const params = new URLSearchParams();
+  for (const key of ['q','region','amount','range']) if (fields[key].value) params.set(key,fields[key].value);
+  if (fields.local.checked) params.set('local','on');
+  if (!fields.hide.checked) params.set('past','on');
+  if (choice!=='전체') params.set('choice',choice);
+  params.set('sort',sortKey);
+  params.set('dir',dir);
+  if (save) history.replaceState(null,'',location.pathname+'#/'+page+'?'+params);
+  mobileSort.value = sortKey+'-'+dir;
+  for (const h of headers) {
+    if (h.dataset.sort===sortKey) h.parentElement.setAttribute('aria-sort',dir==='asc'?'ascending':'descending');
+    else h.parentElement.removeAttribute('aria-sort');
+  }
+  const range=fields.range.value;
+  const q=fields.q.value.trim().toLowerCase();
+  const list=bids.filter(b=>(page==='전체'||page===b.cat) && (!fields.hide.checked||!b.closed));
+  const matches=list.filter(b=>b.search.includes(q) && (!fields.amount.value||fields.amount.value===b.band)
+    && (!fields.region.value || (fields.region.value==='인천'?b.local:b.regionLabel===fields.region.value))
+    && (!range || (range==='unknown'?!b.time:within(b,+range))));
+  const filterTab=(b,t)=>t==='전체'||b.group===t;
+  $('#category').innerHTML=`${page==='전체'?'':catTag({cat:page})}<h1>${page} 공고 ${list.length}건</h1>
+    이번 주 마감 ${list.filter(b=>within(b,7)).length} · 진행 중 ${list.filter(active).length} · 패스 ${list.filter(b=>b.state==='패스').length}`;
+  $('#tabs').innerHTML=tabs.map(t=>`<button data-tab="${t}" aria-pressed="${t===choice}">${t} ${matches.filter(b=>filterTab(b,t)).length}</button>`).join('');
+  const results=matches.filter(b=>filterTab(b,choice)).sort(compareBids);
+  $('#count').textContent=`${list.length}건 중 ${results.length}건 표시`;
+  $('#rows').innerHTML=results.map(row).join('');
+  $('#empty').hidden=!!results.length;
+}
+function readList(params) {
+  form.reset();
+  for (const key of ['q','region','amount','range']) {
+    fields[key].value=params.get(key)||'';
+    if (fields[key].selectedIndex<0) fields[key].selectedIndex=0;
+  }
+  if (params.has('soon')) fields.range.value='3';
+  if (params.get('mode')==='today') fields.range.value='1';
+  if (params.get('mode')==='unknown') fields.range.value='unknown';
+  fields.local.checked=params.has('local');
+  fields.hide.checked=!params.has('past');
+  choice=params.get('choice')==='진행'?'진행 중':params.get('choice');
+  if (!tabs.includes(choice)) choice='전체';
+  sortKey=params.get('sort')==='cat' || headers.some(h=>h.dataset.sort===params.get('sort')) ? params.get('sort') : 'deadline';
+  dir=params.get('dir')==='desc'?'desc':'asc';
+  expanded.clear();
+  const target=bids.find(b=>b.id===params.get('id'));
+  if (target) expanded.add(target.index);
+  renderList(false);
+  if (target) $('#detail-'+target.index)?.previousElementSibling.scrollIntoView({block:'start'});
+}
+function progressCard(b) {
+  return `<a href="${detailURL(b)}" class="card s${stages.indexOf(b.state)}">
+    <div>${catTag(b)} ${dday(b)}</div><b>${esc(b.title)}</b><span>${esc(amount(b))}</span>
+    <div class="meter">${Array.from({length:5},(_,i)=>`<i class="${i<b.done?'filled':''}"></i>`).join('')}</div>
+    <small>준비 ${b.done}/5 · 담당 ${esc(b.pick.owner||'미정')}</small>
+    ${b.pick.blocker?`<span class="warning s2">⚠ ${esc(b.pick.blocker)}</span>`:''}</a>`;
+}
+function renderProgress(table=false) {
+  const list=bids.filter(b=>b.pick?.choice==='진행').sort(byDeadline);
+  const columns=['단계','분야','공고명','금액','접수 마감','준비','담당','막힌 것 · 다음 할 일'];
+  const values=b=>[b.state,b.cat,b.title,amount(b),due(b)+(b.closed?' 마감':''),b.done+'/5',b.pick.owner||'미정',[b.pick.blocker,b.pick.next].filter(Boolean).join(' · ')];
+  const rows=list.map(b=>`<tr>${values(b).map((v,i)=>`<td data-label="${columns[i]}">${i===0?badge(b):i===2?`<a href="${detailURL(b)}">${esc(v)}</a>`:esc(v)}</td>`).join('')}</tr>`).join('');
+  $('#progress').innerHTML=`<div class="heading"><h1>진행 현황</h1>
+    <span>진행 중 ${list.filter(active).length}건 · 이번 주 제출 ${list.filter(b=>active(b)&&within(b,7)).length}건 · 막힌 것 ${list.filter(b=>b.pick.blocker).length}건</span>
+    <button id="view">${table?'칸반으로 보기':'표로 보기'}</button><button id="copy">목록 텍스트 복사</button></div>
+    ${table?`<div class="panel listing"><table><thead><tr>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${rows?'':'<p>아직 없음</p>'}</div>`:
+      `<div class="kanban">${stages.map((s,i)=>{
+        const items=list.filter(b=>b.state===s);
+        return `<section><h2>${tag(s,'s'+i)} ${items.length}</h2>${items.map(progressCard).join('')||'<small>아직 없음</small>'}</section>`;
+      }).join('')}</div>`}`;
+  $('#view').onclick=()=>renderProgress(!table);
+  const copy=$('#copy');
+  copy.onclick=async()=>{
+    const text=[columns,...list.map(values)].map(row=>row.join('\t')).join('\n');
+    try { await navigator.clipboard.writeText(text); copy.textContent='복사 완료'; }
+    catch {
+      const area=document.createElement('textarea');
+      area.value=text;
+      area.setAttribute('aria-label','진행 목록');
+      copy.after(area);
+      area.select();
+      if (document.execCommand('copy')) { area.remove(); copy.textContent='복사 완료'; }
+      else copy.textContent='선택한 목록을 복사하세요';
+    }
+  };
+}
+function showPage() {
+  const [path,query]=location.hash.slice(1).split('?');
+  const params=new URLSearchParams(query ?? (path?'':location.search));
+  try { page=decodeURIComponent(path.replace(/^\//,'')); } catch { page=''; }
+  if (!path && ['q','cat','amount','choice','mode','soon','local','past','sort','range','region'].some(key=>params.has(key))) {
+    page=params.get('cat')?.replace('행사기획','행사')||'전체';
+  }
+  const section=page==='진행'?'progress':page==='sources'?'sources':[...categories,'전체'].includes(page)?'board':'home';
+  if (section==='home') page='';
+  for (const el of document.querySelectorAll('main > section')) el.hidden=el.id!==section;
+  const open=bids.filter(b=>!b.closed);
+  $('nav').innerHTML=['',...categories,'진행'].map(p=>`<a href="#/${p}" ${page===p?'aria-current="page"':''}>${!p?'메인':p==='진행'?'진행 현황':p+' '+open.filter(b=>b.cat===p).length}</a>`).join('');
+  $('nav [aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});
+  window.scrollTo(0,0);
+  document.title=({progress:'진행 현황',sources:'자료 출처',home:'메인'}[section]||page)+' · 공고 보드';
+  if (section==='home') renderHome(open);
+  if (section==='board') readList(params);
+  if (section==='progress') renderProgress();
+}
+async function start() {
+  const [data,sources,metadata,decisions]=await Promise.all([
+    load('bids'),load('sources').catch(()=>[]),load('meta'),load('picks').catch(()=>null)
+  ]);
+  meta=metadata;
+  const picks=new Map();
+  if (Array.isArray(decisions?.picks)) for (const p of decisions.picks) {
+    if (['진행','패스'].includes(p?.choice)) picks.set(p.id,p);
+  }
+  bids=data.map((b,i)=>decorate(b,i,picks.get(b.id)));
+  $('#updated').textContent=collection();
+  sourceTables(sources);
+  for (const region of new Set(['인천',...bids.map(b=>b.regionLabel).filter(v=>v && v!=='인천 포함').sort(korean.compare)])) {
+    fields.region.add(new Option(region,region));
+  }
+  for (const h of headers) {
+    const key=h.dataset.sort;
+    for (const d of ['asc','desc']) {
+      const label=key==='deadline'?(d==='asc'?'마감 빠른순':'마감 늦은순'):
+        key==='amount'?(d==='asc'?'금액 작은순':'금액 큰순'):h.textContent+(d==='asc'?' ↑':' ↓');
+      mobileSort.add(new Option(label,key+'-'+d));
+    }
+    h.onclick=()=>{
+      dir=sortKey===key && dir==='asc'?'desc':'asc';
+      sortKey=key;
+      renderList();
+    };
+  }
+  mobileSort.add(new Option('분야 ↑','cat-asc'));
+  mobileSort.add(new Option('분야 ↓','cat-desc'));
+  form.onsubmit=e=>e.preventDefault();
+  form.oninput=e=>{
+    if (e.target===mobileSort) [sortKey,dir]=mobileSort.value.split('-');
+    renderList();
+  };
+  form.querySelector('[type=reset]').onclick=e=>{
+    e.preventDefault();
+    readList(new URLSearchParams());
+    renderList();
+  };
+  $('#tabs').onclick=e=>{
+    if (!e.target.dataset.tab) return;
+    choice=e.target.dataset.tab;
+    renderList();
+    $('#tabs [aria-pressed=true]').focus({preventScroll:true});
+  };
+  $('#rows').onclick=e=>{
+    const item=e.target.closest('.item');
+    if (!item || e.target.closest('a')) return;
+    const index=Number(item.dataset.index);
+    const detail=item.nextElementSibling;
+    if (detail.hidden) {
+      expanded.add(index);
+      detail.cells[0].innerHTML=details(bids[index]);
+    } else expanded.delete(index);
+    detail.hidden=!detail.hidden;
+    item.querySelector('button').setAttribute('aria-expanded',!detail.hidden);
+  };
+  $('#status').hidden=true;
+  showPage();
+  window.addEventListener('hashchange',showPage);
+}
+start().catch(error=>{
+  console.error(error);
+  $('#status').hidden=false;
+  $('#status').textContent='자료 불러오기 실패 · 새로고침 필요';
 });

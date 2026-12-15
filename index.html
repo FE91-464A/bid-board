@@ -8,75 +8,54 @@
   <script defer src="./assets/app.js"></script>
 </head>
 <body>
-  <header>
-    <nav aria-label="주 메뉴"><a href="#board">공고 보드</a><span aria-hidden="true">·</span><a href="#sources">자료 출처</a></nav>
-    <div class="updates"><span id="updated"></span><span id="pickUpdated" hidden></span></div>
-  </header>
-  <main>
-    <h1 class="sr">공고 보드</h1>
+  <header><div class="wrap">
+    <a class="brand" href="#/">공고 보드</a>
+    <nav aria-label="주 메뉴"></nav>
+    <span id="updated"></span>
+    <button disabled title="곧 구글 로그인">로그인</button>
+  </div></header>
+  <main class="wrap">
     <p id="status" role="status">자료 불러오는 중…</p>
-    <section id="board" hidden aria-label="공고 목록">
-      <div id="summary">
-        <button data-mode="open">접수 중 <strong></strong></button>
-        <button data-mode="today">오늘 마감 <strong></strong></button>
-        <button data-mode="unknown">마감 시각 미확인 <strong></strong></button>
-      </div>
-      <section id="priority" aria-labelledby="priorityTitle">
-        <h2 id="priorityTitle">진행 순서</h2>
-        <ol id="queue"></ol>
-      </section>
-      <form id="filters" role="search">
-        <label class="search">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
-          <input type="search" name="q" placeholder="공고명·기관·작업·공고번호 검색" aria-label="공고명·기관·작업·공고번호 검색">
-        </label>
-        <button type="button" id="more" aria-controls="options" aria-expanded="false">필터(0)</button>
-        <div id="options">
-          <details><summary id="catLabel">분야 전체</summary><div id="cats" class="menu"></div></details>
-          <label class="toggle"><input type="checkbox" name="soon">마감임박</label>
-          <label class="toggle"><input type="checkbox" name="local">인천</label>
-          <select name="amount" aria-label="금액대">
-            <option value="">금액대</option><option value="low">1천만 미만</option>
-            <option value="mid">1천만~5천만 미만</option><option value="high">5천만 이상</option>
-            <option value="unknown">총액 미확인</option>
-          </select>
-          <label>결정
-            <select name="choice">
-              <option value="">전체</option><option>진행</option><option>미결정</option><option>패스</option>
-            </select>
-          </label>
-          <button type="reset">초기화</button>
-        </div>
-        <label class="mobileSort">정렬
-          <select id="mobileSort">
-            <option value="deadline-asc">마감 빠른순</option>
-            <option value="deadline-desc">마감 늦은순</option>
-            <option value="amount-desc">금액 큰순</option>
-            <option value="amount-asc">금액 작은순</option>
-            <option value="cat-asc">분야</option>
-            <option value="title-asc">공고명</option>
-            <option value="custom" hidden></option>
-          </select>
-        </label>
-        <div class="results">
-          <span id="count" aria-live="polite"></span>
-          <label><input type="checkbox" name="past">마감 지난 공고 보기</label>
-        </div>
+    <section id="home" hidden></section>
+    <section id="board" hidden>
+      <div class="heading" id="category"></div>
+      <div id="tabs" aria-label="결정 상태"></div>
+      <form id="filters" role="search" class="panel">
+        <input name="q" type="search" placeholder="공고명 · 기관 검색" aria-label="공고명·기관·작업·공고번호 검색">
+        <select name="region" aria-label="지역"><option value="">지역: 전체</option></select>
+        <select name="amount" aria-label="금액 구간">
+          <option value="">금액: 전체</option><option value="low">1천만 미만</option>
+          <option value="mid">1천만~5천만 미만</option><option value="high">5천만 이상</option>
+          <option value="unknown">총액 미확인</option>
+        </select>
+        <select name="range" aria-label="마감 범위">
+          <option value="">마감: 전체</option><option value="1">오늘 마감</option>
+          <option value="3">3일 안</option><option value="7">7일 안</option>
+          <option value="14">2주 안</option><option value="30">30일 안</option>
+          <option value="unknown">시각 미확인</option>
+        </select>
+        <label><input type="checkbox" name="local">인천 우선</label>
+        <label><input type="checkbox" name="hide" checked>마감 지난 것 숨김</label>
+        <select id="mobileSort" aria-label="정렬"></select>
+        <button type="reset">초기화</button>
+        <span id="count" aria-live="polite"></span>
       </form>
-      <table class="bids" aria-label="공고 목록, 패스는 마지막에 표시">
-        <colgroup><col><col><col><col><col><col></colgroup>
-        <thead><tr>
-          <th scope="col"><button type="button" data-sort="cat">분야</button></th>
-          <th scope="col"><button type="button" data-sort="title">공고명·과업</button></th>
-          <th scope="col"><button type="button" data-sort="org">기관·지역</button></th>
-          <th scope="col"><button type="button" data-sort="amount">금액</button></th>
-          <th scope="col" aria-sort="ascending"><button type="button" data-sort="deadline">접수 마감</button></th>
-          <th scope="col"><button type="button" data-sort="source">출처·원문</button></th>
-        </tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <p id="empty" hidden>조건에 맞는 공고 없음</p>
+      <div class="panel listing">
+        <table class="bids" aria-label="공고 목록, 패스는 마지막에 표시">
+          <thead><tr>
+            <th><button data-sort="state">상태</button></th>
+            <th><button data-sort="title">공고명·과업</button></th>
+            <th><button data-sort="org">기관·지역</button></th>
+            <th><button data-sort="amount">금액</button></th>
+            <th><button data-sort="deadline">접수 마감</button></th>
+            <th><button data-sort="source">원문</button></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" hidden>조건에 맞는 공고 없음</p>
+      </div>
     </section>
+    <section id="progress" hidden></section>
     <section id="sources" hidden aria-label="자료 출처"></section>
   </main>
 </body>
