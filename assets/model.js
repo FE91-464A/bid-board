@@ -66,7 +66,7 @@ export function money(n){
   return [a?a+'억':'',m>=1?m.toLocaleString('ko-KR',{maximumFractionDigits:2})+'만':m||!a?(n%1e8).toLocaleString()+'원':''].filter(Boolean).join(' ');
 }
 const pad=n=>String(n).padStart(2,'0');
-export function schedule(b){
+export function schedule(b,now=Date.now()){
   const text=b.deadline_text||'',base=b.deadline||b.day||today();
   const input=text.replace(/오늘(?!\s*\d+\/)/g,b.day||'오늘');
   const re=/(?:(20\d\d)\s*[-.년]\s*)?(\d{1,2})\s*[-./월]\s*(\d{1,2})[.일]?\s*(?:\([월화수목금토일]\))?\s*(?:(\d{1,2})(?::(\d\d)|시)(?:\s*[~–-]\s*(\d{1,2}):(\d\d))?)?/g;
@@ -110,13 +110,16 @@ export function schedule(b){
   const due=submissions.find(e=>e.clock)||submissions[0]||
     (b.deadline?{date:b.deadline,kind:'제출',clock:'',at:Date.parse(b.deadline+'T23:59:59+09:00')}:null);
   const complete=e=>e.clock||![...mandatory,...evidence].some(other=>other.date===e.date&&other.clock);
-  const safe=[...mandatory.filter(complete),...evidence,due].filter(Boolean).sort((a,b)=>a.at-b.at)[0];
+  const deadlines=[...mandatory.filter(complete),...evidence,due].filter(Boolean).sort((a,b)=>a.at-b.at);
+  const next=deadlines.find(e=>e.at>=now);
+  const safe=next||deadlines.at(-1);
+  const missed=next?deadlines.findLast(e=>e.at<now):null;
   for(const event of events){
     if(event.kind==='등록'&&event.tasks?.length)event.kind=event.tasks.find(t=>t!=='등록'&&/등록/.test(t))||event.kind;
     if(event.kind==='제출'&&event.tasks?.length)event.kind=event.tasks.find(t=>t!=='제출'&&/서류|제출|제안서|입찰서/.test(t))||event.kind;
   }
   events.push(...evidence);events.sort((a,b)=>a.at-b.at);
-  return {events,conflict,safe,due,closed:!!due&&due.at<Date.now()};
+  return {events,conflict,safe,due,missed,closed:!!safe&&!next};
 }
 export function submission(text=''){
   const no=[],yes=[];

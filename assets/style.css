@@ -345,3 +345,13 @@ footer .primary{flex:1;min-height:42px}
 }
 .menu footer .text{flex:1;min-height:42px}
 [data-act="org"]{white-space:nowrap}
+.board th [data-v=amount]{white-space:nowrap}
+.due .warn{border-radius:4px;padding:2px 4px}
+.verdict .requirement{grid-template-columns:minmax(0,1fr);gap:3px;padding-top:8px}
+.requirement .row{gap:4px}
+.requirement:has(details[open]) .clip{white-space:normal}
+.requirement details{margin:0}
+.requirement summary{list-style:none;font-size:12px;width:fit-content}
+.requirement summary::-webkit-details-marker{display:none}
+.requirement summary::after{content:" ▸"}
+.requirement details[open] summary::after{content:" ▾"}

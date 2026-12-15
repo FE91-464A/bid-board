@@ -25,7 +25,8 @@ let firstVisit=true;
 const media=matchMedia('(max-width: 780px)'), system=matchMedia('(prefers-color-scheme: dark)');
 let session={picks:new Map()},data=[],bids=[],sources=[],meta={},guide={},page='',id='',params={},visible=[],loaded=false;
 let handleForm,noticeAction,toastAction,timer,activeSheet='',origin='',lastScroll=new Map(),loggedIn=false;
-const authorized=()=>['admin','editor','viewer'].includes(session.role);
+const authorized=()=>!!session.user&&['admin','editor','viewer'].includes(session.role);
+const canCompare=()=>authorized()&&!!session.profile;
 const admin=()=>session.role==='admin',write=()=>session.ready&&['admin','editor'].includes(session.role);
 const mine=name=>!!name&&[session.user?.displayName,session.user?.email,session.user?.uid].includes(name);
 const myBid=b=>mine(b.pick.owner)||b.files.some(f=>mine(f.owner));
@@ -113,7 +114,7 @@ function menu(){
 }
 function search(q){go(route(listing()?page:'',{...(listing()?params:{}),q:q.trim()}))}
 const sortNames={result:'판정',cat:'분야',title:'공고명',org:'발주처',region:'지역',amount:'금액',unit:'건당 단가',deadline:'마감',source:'출처',first:'새 공고'};
-function sortLabel(k){return k==='result'&&!session.profile?'요구 조건':sortNames[k]}
+function sortLabel(k){return k==='result'&&!canCompare()?'요구 조건':sortNames[k]}
 const fieldsForSort=b=>({result:b.check?['진행 가능','확인 필요','불가'].indexOf(b.check.result):keysOf(b).join(),cat:b.cat,title:b.title,org:normalize(b.org),region:regionText(b),amount:b.cost,unit:b.rate,deadline:b.safe?.at,source:b.source,first:num(b.first_seen)});
 const compare=(a,b)=>typeof a==='number'&&typeof b==='number'?a-b:String(a??'').localeCompare(String(b??''),'ko',{numeric:true});
 const missing=(b,k)=>k==='unit'?b.rate==null:k==='org'?!b.org:k==='region'?regionText(b)==='미확인':k==='source'?!b.source:k==='result'?!b.req.length:k==='amount'?b.cost==null:k==='deadline'?!b.safe:false;
@@ -156,7 +157,7 @@ function sortText(k,d){
   if(k==='deadline')return asc?'마감 빠른 순':'마감 늦은 순';
   if(['amount','unit'].includes(k))return sortLabel(k)+(asc?' 낮은 순':' 높은 순');
   if(k==='first')return asc?'오래된 순':'최신 순';
-  if(k==='result'&&session.profile)return asc?'진행 가능 우선':'불가 우선';
+  if(k==='result'&&canCompare())return asc?'진행 가능 우선':'불가 우선';
   return sortLabel(k)+(asc?' 가나다순':' 역순');
 }
 function selectSort(k,d){
@@ -177,7 +178,7 @@ const values=(p,k)=>p[k]?multiKeys.includes(k)?unique(p[k].split(',')):[p[k]]:[]
 function applied(){
   const p={...params};
   if(cats[page])p.cat=cats[page];
-  if(!session.user||!session.profile)delete p.result;
+  if(!canCompare())delete p.result;
   return p;
 }
 const withoutFilters=p=>Object.fromEntries(Object.entries(p).filter(([k])=>!filteredKeys.includes(k)));
@@ -217,7 +218,7 @@ function filters(){
   const section=(title,key,items)=>`<div><h3>${title}${multiKeys.includes(key)&&key!=='omit'?'<span> · 여러 개면 그중 하나만 맞아도</span>':''}</h3><div class="choices">${items.map(v=>
     btn(esc(key==='due'&&v==='열림'?'마감 전만':key==='period'?v+'일':v)+' <span></span>','option',v,'chip',`data-key="${key}"`)).join('')}</div></div>`;
   const extra=['amount','min','max','omit','org','source','period','fresh','star','shoot','requires','gap'];
-  const judgeFilter=session.user&&session.profile;
+  const judgeFilter=canCompare();
   openSheet('필터',section('분야','cat',Object.values(cats))+section('지역','region',areas)+
     section('마감','due',['열림'])+
     (judgeFilter?section('자격 판정','result',['진행 가능','확인 필요','불가']):'')+
@@ -287,10 +288,11 @@ const shortDate=e=>e.date.slice(5).replace('-','/');
 function due(b,full=false){
   const e=b.safe;
   if(!e)return b.deadline_text==='상시'?'상시 접수':'첨부 확인 필요 · '+original(b,'기한 확인 ↗');
-  const d=days(e.date),passed=e.at<Date.now();
+  const d=days(e.date),m=b.missed;
+  const warning=m?`<small class="warn">${shortDate(m)} ${/등록/.test(m.kind)?'등록':esc(m.kind)} 기한 지남</small>`:'';
   const kind=full?e.kind:/등록/.test(e.kind)?'등록':e.kind.split('(')[0];
   const what=full||e.date!==b.due?.date||e.clock!==b.due?.clock?' '+esc(kind):'';
-  return `<b class="${!passed&&d<=2?'urgent':''}">${b.closed?'마감됨':passed?'기한 경과':'D-'+d} ${e.clock}</b><small>${shortDate(e)}${what}${b.conflict?' · 날짜 충돌':!e.clock?' · 시각 확인':''}</small>`;
+  return `<b class="${!b.closed&&d<=2?'urgent':''}">${b.closed?'마감됨':'D-'+d} ${e.clock}</b><small>${shortDate(e)}${what}${b.conflict?' · 날짜 충돌':!e.clock?' · 시각 확인':''}</small>${warning}`;
 }
 function flags(b){
   return (fresh(b)&&params.sort!=='first'?badge('NEW','accent'):'')+(b.change?badge(b.notice_change||'변경','warn'):'')+(b.duplicate?badge('중복 가능','warn'):'');
@@ -333,7 +335,7 @@ function board(){
     ['이번 주',n(insideWeek),route(page,{...p,due:'이번 주'}),p.due==='이번 주']
   ];
   if(seen())items.push(['새 공고',n(fresh),route(page,{...p,fresh:1}),p.fresh]);
-  if(session.user&&session.profile)items.push(['진행 가능',n(b=>b.check.result==='진행 가능'),route(page,{...p,result:'진행 가능'}),p.result==='진행 가능']);
+  if(canCompare())items.push(['진행 가능',n(b=>b.check.result==='진행 가능'),route(page,{...p,result:'진행 가능'}),p.result==='진행 가능']);
   for(const [k,t] of Object.entries(cats))items.push([t,bids.filter(b=>category(b)===t).length,route(k,{...p,cat:''}),values(p,'cat').includes(t)]);
   items.push(['마감됨',n(b=>b.closed),route(page,{...p,due:'마감됨'}),p.due==='마감됨']);
   if(phone){
@@ -345,7 +347,7 @@ function board(){
   const login=!session.user?'':!authorized()?(session.role==='pending'?'승인 대기 · 관리자에게 권한 요청':'권한 확인 중…'):!session.profile?'회사 자격 공유 대기':btn('내 담당 '+bids.filter(myBid).length+'건','mine','','text');
   const welcome=!read('intro')&&firstVisit?`<span>사진·영상·행사 · 신청은 원문에서</span>${btn('×','intro','','text','aria-label="안내 닫기"')}`:'';
   const pin=read('pin');
-  const controls=`<div class="overview strip">${overview}<span class="total">금액 합계 <b>${money(scoped.reduce((v,b)=>v+(b.cost||0),0))}</b></span>${btn(seen()?'여기까지 봤음 갱신':'여기까지 봤음','seen','','chip')}</div>
+  const controls=`<div class="overview strip">${overview}<span class="total">지금 보는 ${visible.length}건 금액 합계 <b>${money(visible.reduce((v,b)=>v+(b.cost||0),0))}</b></span>${btn(seen()?'여기까지 봤음 갱신':'여기까지 봤음','seen','','chip')}</div>
     ${filterSummary(p)}
     <div class="intro strip">${p.q?btn('검색 '+esc(p.q)+' ✕','clearQuery','','chip active'):''}${login}${welcome} ${btn(pin===here()?'저장 해제':'이 조건 저장','pin','','text')}${pin&&pin!==here()&&pin.startsWith('#/')?`<a href="${esc(pin)}">저장한 조건</a>`:''}
     ${btn(p.density?'기본 간격':'여유 간격','density','','text desktop')} <span>최근 수집 ${esc(meta.checked_at||meta.collect_date||meta.updated)}</span></div>`;
@@ -369,6 +371,7 @@ function statsFor(key){
 }
 const cleanText=value=>String(value??'').replace(/&lt;(\/?[a-z][^&]*?)&gt;/gi,'<$1>')
   .replace(/<\/?(?:br|p|div|li|tr|hr)\b[^>]*>/gi,'\n').replace(/<\/?[a-z][^>]*>/gi,'')
+  .replace(/\\~/g,'–').replace(/\\([\p{P}\p{S}])/gu,'$1').replace(/\*{2,}|_{2,}|~{2,}/g,'')
   .replace(/&nbsp;/gi,' ').replace(/\n{2,}/g,'\n').trim();
 const citation=value=>esc(cleanText(value));
 function generalLaw(r){
@@ -389,16 +392,16 @@ function checkBlock(b){
     const tags=keys.map(k=>{
       const r=rows.filter(x=>x.key===k).sort((a,b)=>b.score-a.score)[0];
       const state=c?['✓','?','✕'][r.score]+' '+esc(label(k))+' · '+esc(r.current):esc(label(k));
-      const gain=c&&r.score?' · 갖추면 +'+statsFor(k).gained.length+'곳':'';
-      return `<a class="badge ${c?'mark'+r.score:'accent'}" href="${esc(qualURL(k))}">${state}${gain} ›</a>`;
+      return `<a class="badge ${c?'mark'+r.score:'accent'}" href="${esc(qualURL(k))}">${state} ›</a>`;
     }).join('');
-    const details=unique(rows.map(r=>cleanText(r.detail))).filter(t=>t!==quote);
+    const description=unique(rows.map(r=>cleanText(r.detail))).join(' · ')||'세부 조건은 원문 인용에서 확인하세요.';
     (rows.every(generalLaw)?laws:main).push(`<div class="requirement"><div class="row tiny">${tags}</div>
-      ${details.map(t=>'<div>'+esc(t)+'</div>').join('')}${quote?'<blockquote>“'+esc(quote)+'”</blockquote>':''}</div>`);
+      <div class="clip" title="${esc(description)}">${esc(description)}</div>
+      ${quote?`<details><summary>원문 인용</summary><blockquote>“${esc(quote)}”</blockquote></details>`:''}</div>`);
   }
   return `<section class="verdict ${c?tone(c.result):'neutral'}">
     <div class="spread"><h2>참가 요구 조건</h2>${write()&&c?btn('판정 보정','override',b.id,'text'):''}</div>
-    ${!session.user?btn('로그인하면 회사 자격과 대조해 ✓/✕로 보여 줍니다','login','','text compareLogin'):!c?'<small>회사 프로필 공유 대기 · 관리자에게 요청하세요.</small>':`<b>${esc(c.result)} · 미달 ${c.failed.length} · 확인 필요 ${c.unsure.length} · 충족 ${c.checks.filter(x=>!x.score).length}</b>`}
+    ${!session.user?btn('로그인하면 ✓/✕로 대조','login','','text compareLogin'):!c?'<small>회사 프로필 공유 대기 · 관리자에게 요청하세요.</small>':`<b>${esc(c.result)} · 미달 ${c.failed.length} · 확인 필요 ${c.unsure.length} · 충족 ${c.checks.filter(x=>!x.score).length}</b>`}
     ${c&&b.pick.override?`<p>자동 판정 ${esc(c.automatic)} · 보정 근거 ${esc(b.pick.override.note)}</p>`:''}
     ${!b.req.length?'<p>요구 조건 정리 중</p>':''}
     ${main.join('')}${laws.length?`<details><summary>일반 법령 제한 ${laws.length}건 보기</summary>${laws.join('')}</details>`:''}
@@ -431,7 +434,7 @@ function timeline(b){
   return (b.conflict?'<p class="urgent">날짜 충돌 · 이른 기한 기준으로 표시합니다. 원문을 확인하세요.</p>':'')+
     `<ol class="timeline">${groups.map(g=>{
       const names=g.kinds.filter(k=>g.kinds.length===1||!['제출','등록','제안서'].includes(k)||!g.kinds.some(x=>x!==k&&x.includes(k)));
-      return `<li><b>${g.date} ${g.clock||'시각 확인'}</b>${esc(names.join(' · '))}${g.first?badge('첫 필수 기한','accent'):''}${docs(g.files)}</li>`;
+      return `<li><b>${g.date} ${g.clock||'시각 확인'}</b>${esc(names.join(' · '))}${g.first&&!b.closed?badge('다음 필수 기한','accent'):''}${docs(g.files)}</li>`;
     }).join('')}</ol>`+
     (unknown.length?'<h3>제출 기한 대조 필요</h3>'+docs(unknown):'')+
     (!b.files.length?fileList(b):'')+
@@ -452,18 +455,18 @@ function historyUI(b){
 }
 function bidDetail(b){
   const from=backURL(),view=parse(from);
-  const related=view.page==='qual'&&session.profile?statsFor(view.id):null;
+  const related=view.page==='qual'&&canCompare()?statsFor(view.id):null;
   const seq=related?(view.params.assume?related.gained:related.list):view.page==='progress'?progressRows(view.params):listFor(view.page,view.params);
   const i=seq.findIndex(x=>x.id===b.id);
   const next=(n,t)=>i>=0&&seq[i+n]?`<a href="${esc(detailURL(seq[i+n],from))}">${t}</a>`:`<span class="muted">${t}</span>`;
-  const s=submission(cleanText(b.deadline_text)),p=b.pick;
+  const s=submission(cleanText(b.deadline_text).replaceAll('–','~')),p=b.pick;
   const extra=(b.schedule_evidence||[]).filter(e=>/제안서|입찰서|서류|견적서/.test(e.what)&&!/선택|해당|참고|공동수급|적격조합/.test(e.what));
   const methods=unique([...s.yes,...extra.flatMap(e=>submission(e.what+' '+cleanText(e.quote)).yes)])
     .filter((v,i,all)=>!s.no.includes(v)&&!(v==='전자'&&all.includes('전자입찰')));
   const method=methods.join(' · ')||'원문 확인 필요';
   const summary=panel('판단 요약',`
     <div class="decisionFacts"><div class="money"><small>금액</small>${amount(b)}${vat(b)&&b.cost!=null?'':'<small>VAT 확인 필요</small>'}</div>
-    <div class="due"><small>가장 이른 필수 기한</small>${due(b,true)}</div></div>
+    <div class="due"><small>${b.closed?'마지막 필수 기한':'다음 필수 기한'}</small>${due(b,true)}</div></div>
     ${line('제출 방법',esc(method)+(s.no.length?'<small>'+esc(s.no.join('·'))+' 불가</small>':''))}
     ${authorized()?line('남은 서류',b.files.length?b.left.length+'개 / 전체 '+b.files.length+'개':'목록 확인 필요')+line('진행 단계',esc(b.stage)):''}
     ${b.check?badge(b.check.result,tone(b.check.result)):''}
@@ -473,8 +476,8 @@ function bidDetail(b){
   return `<div class="detail"><div class="spread pager">${back()}<div class="row">${next(-1,'‹ 이전')} ${next(1,'다음 ›')}</div></div>
     <div class="heading"><h1>${esc(b.title)}</h1><p>${esc([b.org,b.tags.join('·'),sourceName(b)].join(' · '))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</p></div>
     <div class="detailGrid">${summary}<div class="detailBody">
-    ${panel('일정·제출물',timeline(b))}
     ${checkBlock(b)}
+    ${panel('일정·제출물',timeline(b))}
     ${panel('작업 내용',`<p>${esc(b.work)||'과업지시서 확인 필요'}</p>${line('금액',esc(b.amount))}${line('건당 단가·산식',citation(b.unit)||original(b,'첨부 확인 ↗'))}`)}
     ${panel('제출 방법',line('허용',esc(method))+line('금지',esc(s.no.join(' · '))||'금지 문구 미확인')+line('장소',esc(s.place)+(s.place?btn('주소 복사','copy',s.place,'text'):''))+line('접수 시간',esc(s.hours))+line('제외 시간',esc(s.except)||'별도 표기 미확인')+line('도착 기준',esc(s.arrival))+line('지참물',original(b,'원문 확인 ↗')))}
     ${authorized()?panel('진행 기록',line('담당',esc(p.owner||'미지정'))+line('단계',esc(b.stage))+(b.stage==='패스'&&write()?line('패스 이유',esc(p.pass_reason||'미입력')):'')+line('접수 증빙',esc(p.receipt||'미입력'))+line('결과',esc(p.result||'미입력'))+line('낙찰가',p.winPrice?Number(p.winPrice).toLocaleString()+'원':'미입력')+(write()?btn('기록 편집','stage',b.id):'')+(b.closed?link('https://www.g2b.go.kr/','나라장터 개찰결과 조회 ↗'):'')+editLine(p)):''}
@@ -507,8 +510,13 @@ function progress(){
 }
 const profileRow=k=>session.profile?.rows?.find(r=>profileKey(r)===k)||{};
 const allKeys=()=>unique([...bids.flatMap(keysOf),...(session.profile?.rows||[]).map(profileKey),'사업자등록증','법인등기부등본','인감증명서','신용평가등급']);
+function frequencyPanels(rows,draw){
+  const known=rows.filter(r=>!generic(r.key)),other=rows.filter(r=>generic(r.key));
+  return panel('조건별 요구 빈도',known.map(draw).join('')||info('표시할 요구 조건이 없습니다.'))+
+    (other.length?panel('분류 안 된 조건',other.map(draw).join('')):'');
+}
 function qualifications(){
-  const compareCompany=!!(session.user&&authorized()&&session.profile);
+  const compareCompany=canCompare();
   const list=available(),n=list.length;
   if(id){
     const {list:required,gained}=compareCompany?statsFor(id):{list:list.filter(b=>keysOf(b).includes(id))};
@@ -517,10 +525,11 @@ function qualifications(){
     const shown=assume?gained:required;
     const g=Array.isArray(guide)?guide.find(x=>x.key===id):guide[id];
     const official=/직접생산/.test(id)?['https://www.smpp.go.kr/','공공구매종합정보망']:/중소기업/.test(id)?['https://sminfo.mss.go.kr/','중소기업현황정보시스템']:/사업자등록/.test(id)?['https://www.hometax.go.kr/','국세청 홈택스']:['https://www.g2b.go.kr/','나라장터'];
-    const details=g?(['C','D'].includes(g.grade)?'<p class="warn">참고 자료 · 비용과 기간은 신청 전 기관에 확인하세요.</p>':'')+Object.entries(g).filter(([k])=>!['key','note','memo','file','path'].includes(k)).map(([k,v])=>line(esc(({name:'자격명',org:'기관',apply:'신청 경로',valid:'유효기간',solo:'개인사업자',link:'공식 출처',agency:'기관',cost:'비용',period:'기간',method:'신청',documents:'서류',url:'원문',grade:'확인 등급',validity:'유효기간',requirements:'요건'})[k]||k),link(v,'공식 안내 ↗')||esc(describe(v).replaceAll('[모름]','기관 확인 필요')))).join(''):'취득 방법 정리 중';
+    const caution=['C','D'].includes(g?.grade);
+    const details=g?(caution?'<p class="warn">참고 자료 · 공식 기관에서 다시 확인 필요</p>':'')+Object.entries(g).filter(([k])=>!['key','note','memo','file','path','grade'].includes(k)).map(([k,v])=>line(esc(({name:'자격명',org:'기관',apply:'신청 경로',valid:'유효기간',solo:'개인사업자',link:'공식 출처',agency:'기관',cost:'비용',period:'기간',method:'신청',documents:'서류',url:'원문',validity:'유효기간',requirements:'요건'})[k]||k),link(v,'공식 안내 ↗')||esc(describe(v).replaceAll('[모름]','기관 확인 필요')))).join(''):'취득 방법 정리 중';
     return `<div class="narrow">${back('← 돌아가기')}${title(esc(label(id)),'열린 공고 '+n+'곳 중 '+required.length+'곳에서 요구')}
       ${compareCompany?panel('회사 자격',`<div class="row">${badge(status(row),tone(status(row)))}${esc(row.expiry||'')}${admin()?btn('상태 편집','profile',id):''}</div>${admin()?`<p>${esc(row.memo)} ${esc(row.next)}</p>`:''}${row.edited?`<small>최근 편집 ${esc(row.updatedName)} · ${recent(row.edited)}</small>`:''}`):''}
-      ${panel('취득 방법',details+'<p>'+(g?.link?'신청 전 공식 기관의 최신 안내를 확인하세요.':link(...official))+'</p>')}
+      ${panel('취득 방법',details+(g?.link?(caution?'':'<p>신청 전 공식 기관의 최신 안내를 확인하세요.</p>'):'<p>'+link(...official)+'</p>'))}
       ${panel('요구 공고',(compareCompany?`<div class="row">${btn('갖췄다고 가정 · +'+gained.length+'곳','toggle','assume','chip '+(assume?'active':''),'aria-pressed="'+!!assume+'"')}<small>다른 제한 남음 ${required.filter(b=>!gained.includes(b)&&b.check.result!=='진행 가능').length}곳</small></div>`:'')+
         (shown.map(b=>`<div class="line bidLink"><a href="${esc(detailURL(b))}">${esc(b.title)}</a>${compareCompany?badge(assume?'가정 시 가능':b.check.result,assume?'ok':tone(b.check.result)):''}</div>`).join('')||info('해당 공고가 없습니다.')))}
       </div>`;
@@ -528,21 +537,22 @@ function qualifications(){
   if(!compareCompany){
     const counts=new Map();
     for(const b of list)for(const key of keysOf(b))counts.set(key,(counts.get(key)||0)+1);
-    const chart=[...counts].sort((a,b)=>b[1]-a[1]).map(([key,count])=>
+    const rows=[...counts].map(([key,count])=>({key,count})).sort((a,b)=>b.count-a.count);
+    const chart=frequencyPanels(rows,({key,count})=>
       `<a class="chart publicQual" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b><div class="track"><i style="width:${count*100/n}%"></i></div><span>${count} / ${n}곳</span><b>상세 ›</b></a>`
-    ).join('');
+    );
     return title('자격·서류','열린 공고 '+n+'곳 중 조건별 요구 건수')+
       (session.user?'':`<div class="row actions">로그인하면 내 자격으로 판정 ${btn('로그인','login','','primary')}</div>`)+
-      panel('조건별 요구 빈도',chart||info('표시할 요구 조건이 없습니다.'));
+      chart;
   }
   const stats=allKeys().map(key=>({key,...statsFor(key)})).sort((a,b)=>b.list.length-a.list.length);
   return title('자격·서류','열린 공고 '+n+'곳과 회사 자격을 비교합니다. 미확인과 일부 보유도 부족한 조건에 포함합니다.')+
     `<div class="metrics">${['지금 낼 수 있는 곳','하나만 부족','둘 이상 부족'].map((t,i)=>`<a href="#/?gap=${i}">${t}<strong>${list.filter(b=>i===2?gaps(b)>=2:gaps(b)===i).length}곳</strong></a>`).join('')}</div>
     <div class="spread actions"><span>요구 조건 정리 중 ${list.filter(b=>!b.req.length).length}곳 · 회사 소재지 ${esc(session.profile.region||'미등록')}</span>${admin()?btn('소재지·공유 설정','share'):''}</div>
-    ${panel('조건별 요구 빈도',stats.map(({key,list,gained})=>{
+    ${frequencyPanels(stats,({key,list,gained})=>{
       const st=status(profileRow(key));
       return `<a class="chart" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b>${badge(st,tone(st))}<div class="track"><i class="${tone(st)}" style="width:${list.length*100/(n||1)}%"></i></div><span>${list.length} / ${n}곳</span><b>갖추면 +${gained.length}곳 ›</b></a>`;
-    }).join(''))}`;
+    })}`;
 }
 function sourcesPage(){
   const failures=meta.failed||[],p=params;
@@ -556,7 +566,7 @@ function sourcesPage(){
   const value=s=>order==='checked'?s.checked?.replace(/^(\d{1,2})\/(\d{1,2})$/,(_,m,d)=>(meta.collect_date||today()).slice(0,4)+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0')):s[order];
   const rows=sources.filter(s=>!p.group||s.group===p.group).sort((a,b)=>compare(value(a),value(b))*(p.direction==='desc'?-1:1));
   const requests=[...session.picks].filter(([k])=>k.startsWith('sourceRequest_'));
-  return title('수집 상태',`등록 ${sources.length}곳 · 최근 성공 ${meta.success_count??'미확인'}곳 · 실패 ${failed}곳 · 확인 기록 없음 ${unrecorded}곳 · ${esc(meta.checked_at||meta.collect_date)}<small>이번 수집 결과 기준입니다. 마지막 확인 날짜는 이전 기록일 수 있습니다.</small>`)+
+  return title('수집 상태',`등록 ${sources.length}곳 · 최근 성공 ${meta.success_count??'미확인'}곳 · 실패 ${failed}곳 · 확인 기록 없음 ${unrecorded}곳 · ${esc(meta.checked_at||meta.collect_date)}<small>확인 기록 없음은 이번 자동 수집 대상이 아니거나 아직 확인 기록이 없는 곳입니다.</small><small>마지막 확인 날짜는 이전 기록일 수 있습니다.</small>`)+
     panel('수집 실패 '+failures.length+'곳',failures.map(s=>`<div class="failure"><b>${esc(s.name)}</b>${link(s.url,s.url_label||'원문 열기 ↗')}<small>마지막 성공 ${esc(s.last_ok||'기록 없음')}</small><span class="failureReason">${citation(s.reason||s.error||s.failure_reason||'실패 사유 기록 없음 · 원문 링크로 직접 확인')}</span></div>`).join('')||'수집 실패 없음')+
     (write()?panel('출처 요청',btn('+ 출처 요청','request')+requests.map(([k,r])=>`<div class="line">${link(r.url,r.name)} ${admin()?btn(esc(r.state),'request',k):badge(r.state)} ${esc(r.reason)}</div>`).join('')):'')+
     `<div class="spread actions sourceTools"><h2>전체 출처 · ${rows.length}곳</h2><select id="group" aria-label="분류"><option value="">모든 분류</option>${options(groups,p.group)}</select>${sortSelect}</div>
@@ -733,7 +743,8 @@ function render(){
   const previousId=id;
   ({page,id,params}=parse(here()));
   const expanded=page==='bid'&&id===previousId?[...main.querySelectorAll('.detail details')].map(el=>el.open):[];
-  bids=data.map(b=>decorate(b,session));
+  const access=authorized()?session:{};
+  bids=data.map(b=>decorate(b,access));
   const b=page==='bid'?findBid(id):null;
   const active=document.activeElement===bar.querySelector('input'),text=bar.querySelector('input')?.value;
   header();
