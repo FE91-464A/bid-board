@@ -390,6 +390,7 @@ function moneyNote(b) {
   return !b.link ? '원문 미확인' : unitTxt(b) || '—';
 }
 const photoRole = b => {
+  if (b.cat==='행사' && /홍보/.test(b.title) && !/행사|축제|기념식/.test(b.title)) return '홍보 대행';
   if (b.cat==='행사') return /촬영|카메라|중계/.test(b.title) && !/대행|운영|용역/.test(b.title) ? '촬영 단독' : '행사 운영 포함';
   if (b.cat!=='사진') return '';
   const t = b.title+' '+clean(b.work);
