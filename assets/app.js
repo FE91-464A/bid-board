@@ -327,17 +327,20 @@ function sortedHead(key,sort,dir,text=sortLabel(key),act='sortBy'){
 function board(){
   const p=applied(),[sort,dir]=currentSort(p),phone=media.matches;
   visible=listFor('',p);
-  const scoped=bids.filter(b=>!p.cat||values(p,'cat').includes(category(b))),n=fn=>scoped.filter(fn).length;
   const active=pairs(p);
+  const chip=(title,path,target,on)=>{
+    const filters=cats[path]?{...target,cat:cats[path]}:target;
+    return [title,bids.filter(b=>matches(b,filters)).length,route(path,target),on];
+  };
   const items=[
-    ['전체',bids.length,route('',withoutFilters(p)),!page&&!active.length],
-    ['오늘 마감',n(b=>b.safe?.at>=Date.now()&&days(b.safe.date)===0),route(page,{...p,due:'오늘'}),p.due==='오늘'],
-    ['이번 주',n(insideWeek),route(page,{...p,due:'이번 주'}),p.due==='이번 주']
+    chip('전체','',withoutFilters(p),!page&&!active.length),
+    chip('오늘 마감',page,{...p,due:'오늘'},p.due==='오늘'),
+    chip('이번 주',page,{...p,due:'이번 주'},p.due==='이번 주')
   ];
-  if(seen())items.push(['새 공고',n(fresh),route(page,{...p,fresh:1}),p.fresh]);
-  if(canCompare())items.push(['진행 가능',n(b=>b.check.result==='진행 가능'),route(page,{...p,result:'진행 가능'}),p.result==='진행 가능']);
-  for(const [k,t] of Object.entries(cats))items.push([t,bids.filter(b=>category(b)===t).length,route(k,{...p,cat:''}),values(p,'cat').includes(t)]);
-  items.push(['마감됨',n(b=>b.closed),route(page,{...p,due:'마감됨'}),p.due==='마감됨']);
+  if(seen())items.push(chip('새 공고',page,{...p,fresh:1},p.fresh));
+  if(canCompare())items.push(chip('진행 가능',page,{...p,result:'진행 가능'},p.result==='진행 가능'));
+  for(const [k,t] of Object.entries(cats))items.push(chip(t,k,{...p,cat:''},values(p,'cat').includes(t)));
+  items.push(chip('마감됨',page,{...p,due:'마감됨'},p.due==='마감됨'));
   if(phone){
     const order=['전체','사진','영상','행사','오늘 마감','이번 주','마감됨'];
     const index=t=>order.includes(t)?order.indexOf(t):order.length;
@@ -424,11 +427,21 @@ function timeline(b){
     slot.first ||= e===b.safe;
   }
   const groups=[...slots.values()],unknown=[];
-  const submissions=groups.filter(g=>g.kinds.some(k=>/제출|서류|제안서|입찰서|가격입찰|견적/.test(k)));
+  // Count distinct stages even when several share a timestamp.
+  const stages=groups.flatMap(slot=>{
+    const names=slot.kinds.filter(k=>/제출|서류|제안서|입찰서|가격입찰|견적|실적 증명/.test(k));
+    const specific=names.filter(k=>!['제출','제안서','가격입찰'].includes(k));
+    return (specific.length?specific:names).map(name=>({slot,name}));
+  });
+  const combined=stages.find(t=>/참가서류·제안서/.test(t.name));
+  // A date-only placeholder for the same deadline adds no separate task.
+  const soleCombined=combined&&stages.every(t=>t===combined||
+    (t.name==='제출'&&!t.slot.clock&&t.slot.date===combined.slot.date));
+  const fallback=soleCombined?combined.slot:stages.length===1&&!b.conflict?stages[0].slot:null;
   for(const f of b.files){
     const type=/실적증명/.test(f.name)?/실적.*(?:증명|도착)/:/가격|견적/.test(f.name)?/가격|견적/:/제안서|발표자료|USB/.test(f.name)?/제안서/:/참가신청|위임장|인감|사업자등록/.test(f.name)?/참가서류|참가신청|입찰서류/:null;
     const matches=type?groups.filter(g=>g.kinds.some(k=>type.test(k))):[];
-    const slot=matches.length===1?matches[0]:!matches.length&&submissions.length===1&&!b.conflict?submissions[0]:null;
+    const slot=matches.length===1?matches[0]:!matches.length?fallback:null;
     (slot?slot.files:unknown).push(f);
   }
   const docs=list=>list.length?`<details><summary>제출물 ${list.length}개 · ${list.slice(0,2).map(f=>citation(f.name)).join(', ')}${list.length>2?' 외':''}</summary>${fileList(b,false,list)}</details>`:'';
@@ -515,15 +528,15 @@ function bidDetail(b){
   const i=seq.findIndex(x=>x.id===b.id);
   const next=(n,t)=>i>=0&&seq[i+n]?`<a href="${esc(detailURL(seq[i+n],from))}">${t}</a>`:`<span class="muted">${t}</span>`;
   const s=submission(cleanText(b.deadline_text).replaceAll('–','~')),p=b.pick;
-  const extra=(b.schedule_evidence||[]).filter(e=>/제안서|입찰서|서류|견적서/.test(e.what)&&!/선택|해당|참고|공동수급|적격조합/.test(e.what));
-  const methods=unique([...s.yes,...extra.flatMap(e=>submission(e.what+' '+cleanText(e.quote)).yes)])
-    .filter((v,i,all)=>!s.no.includes(v)&&!(v==='전자'&&all.includes('전자입찰')));
-  const method=methods.join(' · ')||'원문 확인 필요';
+  const place=s.place||submission(cleanText(b.docs)).place;
+  const methods=submissionRows(b).map(row=>'<div class="submissionRow">'+esc(row)+'</div>').join('')+
+    (s.no.length?'<small>'+esc(s.no.join('·'))+' 불가</small>':'')+
+    (place?'<small>장소 · '+esc(place)+'</small>':'');
   const summary=panel('판단 요약',`
     <div class="decisionFacts"><div class="money"><small>금액</small>${amount(b)}${vat(b)&&b.cost!=null?'':'<small>VAT 확인 필요</small>'}</div>
     <div class="due"><small>${b.closed?'마지막 필수 기한':'다음 필수 기한'}</small>${due(b,true)}</div></div>
     ${b.missed&&view.params.due==='열림'&&b.due?.at>=Date.now()?'<small class="warn">제출 마감은 남았지만 이 단계 기한은 지남</small>':''}
-    ${line('제출 방법',submissionRows(b).map(row=>'<div class="submissionRow">'+esc(row)+'</div>').join('')+(s.no.length?'<small>'+esc(s.no.join('·'))+' 불가</small>':''))}
+    ${line('제출 방법',methods)}
     ${authorized()?line('남은 서류',b.files.length?b.left.length+'개 / 전체 '+b.files.length+'개':'목록 확인 필요')+line('진행 단계',esc(b.stage)):''}
     ${b.check?badge(b.check.result,tone(b.check.result)):''}
     ${original(b,'원문 열기 ↗','button primary')}
@@ -535,7 +548,7 @@ function bidDetail(b){
     ${checkBlock(b)}
     ${panel('일정·제출물',timeline(b))}
     ${panel('작업 내용',`<p>${esc(b.work)||'과업지시서 확인 필요'}</p>${line('금액',esc(b.amount))}${line('건당 단가·산식',citation(b.unit)||original(b,'첨부 확인 ↗'))}`)}
-    ${panel('제출 방법',line('허용',esc(method))+line('금지',esc(s.no.join(' · '))||'금지 문구 미확인')+line('장소',esc(s.place)+(s.place?btn('주소 복사','copy',s.place,'text'):''))+line('접수 시간',esc(s.hours))+line('제외 시간',esc(s.except)||'별도 표기 미확인')+line('도착 기준',esc(s.arrival))+line('지참물',original(b,'원문 확인 ↗')))}
+    ${panel('제출 방법',methods+(place?btn('주소 복사','copy',place,'text'):'')+line('접수 시간',esc(s.hours))+line('제외 시간',esc(s.except)||'별도 표기 미확인')+line('도착 기준',esc(s.arrival))+line('지참물',original(b,'원문 확인 ↗')))}
     ${authorized()?panel('진행 기록',line('담당',esc(p.owner||'미지정'))+line('단계',esc(b.stage))+(b.stage==='패스'&&write()?line('패스 이유',esc(p.pass_reason||'미입력')):'')+line('접수 증빙',esc(p.receipt||'미입력'))+line('결과',esc(p.result||'미입력'))+line('낙찰가',p.winPrice?Number(p.winPrice).toLocaleString()+'원':'미입력')+(write()?btn('기록 편집','stage',b.id):'')+(b.closed?link('https://www.g2b.go.kr/','나라장터 개찰결과 조회 ↗'):'')+editLine(p)):''}
     ${panel('출처·정정 이력',`<p>${esc(b.bid_no)} · 확인 등급 ${esc(b.grade||'미기재')} · 최초 수집 ${esc(b.first_seen?.slice(0,10))}</p>
       ${b.refs.map(r=>link(r.link,r.source+' ↗')||esc(r.source)).join(' · ')} ${flags(b)}
