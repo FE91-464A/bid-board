@@ -292,10 +292,16 @@ function renderHome(open) {
   const empty = !stages.some(count);
   const sequence = `<section class="panel sequence${empty?" empty":""}"><div class="heading"><h2>진행 순서</h2>단계 변경 · 편집 권한자만</div>
     <div class="steps">${stages.map((s,i)=>`<a class="s${i}" href="#/진행">${i+1}. ${s}<strong>${count(s)}건</strong></a>`).join('')}</div><a class="empty-link" href="#/진행">진행 중인 공고 없음 · 진행 현황 →</a></section>`;
+  const nowMs = Date.now();
+  const myToday = bids.filter(active).filter(b=>{
+    if (b.closed || b.pick?.blocker?.trim()) return true;
+    const next = nextDeadlines([b],nowMs)[0];
+    return next && dayKST(next.at) <= dayKST(nowMs);
+  }).sort(byDeadline);
   const kpis = [
     ['오늘 마감',todayBids,'시각 미확인 '+todayBids.filter(b=>!b.time).length+'건',4],
     ['7일 안 마감',week,md(last.toISOString())+'까지',2],
-    ['진행 중',authState==='ready'?bids.filter(active).sort(byDeadline):null,authState!=='ready'?progressHint():`제출대기 ${count('제출대기')} · 서류준비 ${count('서류준비')}`,1],
+    ['오늘 내 할 일',authState==='ready'?myToday:null,authState!=='ready'?progressHint():`진행 ${bids.filter(active).length}건 중 오늘까지·밀린 것`,1],
     ['새 공고',bids.filter(b=>b.fresh).sort(byDeadline),baseline?'첫 수집 12/15 · 다음 수집부터':'지난 24시간 처음 잡힌 공고',5,`정정 ${bids.filter(b=>b.correction).length}건`]
   ];
   $('#home').innerHTML = `
