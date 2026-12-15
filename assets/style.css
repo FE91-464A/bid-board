@@ -256,3 +256,21 @@ p {padding:0 20px; color:var(--muted)}
   .decision>:last-child {grid-row:2; grid-column:2}
   .kpis strong {font-size:clamp(26px,8vw,40px)}
 }
+
+.decision-cards {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:12px}
+.decision-card {display:flex; flex-direction:column; gap:10px; padding:20px; border-color:#d0d7de; color:#1f2328; font-size:15px; font-weight:500; word-break:keep-all}
+.decision-card:hover {border-color:#0969da; text-decoration:none}
+.decision-card>div {display:flex; flex-wrap:wrap; gap:8px}
+.decision-card .chip {padding:4px 10px; line-height:1.2}
+.decision-card .s3 {--fg:#bc4c00; --tint:#fff1e5}
+.decision-card .s4 {--fg:#cf222e; --tint:#ffebe9}
+.decision-card .s0 {--fg:#57606a; --tint:#eaeef2}
+.decision-card .s2,.unconfirmed {--fg:#9a6700; --tint:#fff8c5; color:#9a6700}
+.decision-card strong {font-size:17px; color:#0969da}
+.decision-card small {margin:0; color:#57606a; font-size:13px}
+.item .deadline small {white-space:normal; word-break:keep-all}
+.deadline b {font-size:15px}
+@media(max-width:767px) {
+  .decision-cards {grid-template-columns:1fr; gap:12px}
+  .item .deadline {max-width:205px}
+}
