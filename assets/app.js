@@ -397,7 +397,7 @@ function checkBlock(b){
     }).join('');
     const description=unique(rows.map(r=>cleanText(r.detail))).join(' · ')||'세부 조건은 원문 인용에서 확인하세요.';
     (rows.every(generalLaw)?laws:main).push(`<div class="requirement"><div class="row tiny">${tags}</div>
-      <div class="clip" title="${esc(description)}">${esc(description)}</div>
+      <div class="reqText">${esc(description)}</div>
       ${quote?`<details><summary>원문 인용</summary><blockquote>“${esc(quote)}”</blockquote></details>`:''}</div>`);
   }
   return `<section class="verdict ${c?tone(c.result):'neutral'}">

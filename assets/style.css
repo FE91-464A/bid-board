@@ -359,3 +359,6 @@ footer .primary{flex:1;min-height:42px}
 .submissionRow{font-size:13px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
 .submissionRow+.submissionRow{margin-top:4px}
 .overview .total small{font-size:12px;white-space:nowrap}
+
+/* 12/16 02:00 팀장: 조건 요약은 줄임표 없이 전문 줄바꿈 */
+.requirement .reqText{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
