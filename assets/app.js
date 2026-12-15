@@ -113,7 +113,7 @@ function compareBids(a, b) {
 
 const categories = ['사진','영상','행사'];
 const stages = ['검토중','진행결정','서류준비','견적','제출대기','제출완료','결과'];
-const tabs = ['전체','미결정','진행 중','제출완료','패스'];
+const tabs = ['전체','정정','미결정','진행 중','제출완료','패스'];
 const korean = new Intl.Collator('ko');
 const headers = [...document.querySelectorAll('[data-sort]')];
 const mobileSort = $('#mobileSort');
@@ -127,14 +127,37 @@ const badge = b => tag(b.state,'s'+stages.indexOf(b.state));
 const due = b => b.deadline ? md(b.deadline)+(b.time ? ' '+b.time : '') : '마감 미확인';
 const detailURL = b => '#/'+b.cat+'?id='+encodeURIComponent(b.id)+(b.closed?'&past=on':'');
 const active = b => b.group === '진행 중';
-const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^공고문 확인 필요$/,'');
+const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^(공고문 확인 필요|미확인.*|[모름].*)$/,'');
 function amount(b) {
   if (b.amountValue != null) return /[~·]/.test(b.amount.split('(')[0]) ? b.display : won(b.amountValue);
   return b.cat !== '행사' && /건당|회당|건별|1회/.test(b.amount) ? clean(b.amount) : '총액 미확인';
 }
+const dayLabel = b => b.closed?'마감':Number.isFinite(b.days)?'D-'+b.days:'미확인';
 function dday(b,home=false) {
-  if (b.closed || !Number.isFinite(b.days)) return tag(b.closed?'마감':'미확인','s0');
-  return tag('D-'+b.days,b.days <= (home?0:1) ? 's4' : b.days<=7?'s2':'s0');
+  if (b.closed || !Number.isFinite(b.days)) return tag(dayLabel(b),'s0');
+  return tag(dayLabel(b),b.days <= (home?0:1) ? 's4' : b.days<=7?'s2':'s0');
+}
+function correction(b) {
+  const fields = Array.isArray(b.changed_what) ? b.changed_what : [];
+  const labels = [];
+  if (fields.includes('deadline') || fields.includes('deadline_text')) labels.push('마감 바뀜');
+  if (fields.includes('amount')) labels.push('금액 바뀜');
+  return labels.length ? '정정 · '+labels.join('/') : b.changed_at ? '정정' : '';
+}
+function bidTitle(b) {
+  const title = esc(b.title);
+  return b.correction ? `<span class="corrected"><span>${title}</span>${tag(b.correction,'s2')}</span>` : title;
+}
+function schedule(b) {
+  const dates = new Set();
+  const pattern = /((?:촬영|행사|납품|개최)(?:일시|일자|일)?|일시)\s*[:：]?\s*(\d{1,2})\s*[/.]\s*(\d{1,2})(?!\d)/g;
+  for (const text of [b.work,b.title,b.deadline_text]) {
+    for (const [,label,m,d] of (text || '').matchAll(pattern)) {
+      const limit = [0,31,29,31,30,31,30,31,31,30,31,30,31][+m];
+      if (+d >= 1 && +d <= limit) dates.add(`${label} ${+m}/${+d}`);
+    }
+  }
+  return [...dates].join(' · ');
 }
 function decorate(raw,i,pick) {
   const b = prepare(raw,i);
@@ -146,7 +169,7 @@ function decorate(raw,i,pick) {
   const collected = raw.first_seen || '';
   const dateOnly = /^\d{4}-\d\d-\d\d$/.test(collected);
   const stamp = Date.parse(collected);
-  return {...b,pick,state,group,done,regionLabel,cat:b.cat==='행사기획'?'행사':b.cat,
+  return {...b,pick,state,group,done,correction:correction(b),schedule:schedule(b),regionLabel,cat:b.cat==='행사기획'?'행사':b.cat,
     days:(Date.parse(b.deadline)-Date.parse(today))/DAY,stamp,dateOnly,
     fresh:dateOnly ? collected===today : stamp<=now && stamp>now-DAY};
 }
@@ -172,24 +195,24 @@ function renderHome(open) {
     ['오늘 마감',todayBids.length,'시각 미확인 '+todayBids.filter(b=>!b.time).length+'건',4],
     ['이번 주 마감',week.length,md(last.toISOString())+'('+weekday(last)+')까지',2],
     ['진행 중',bids.filter(active).length,`제출대기 ${count('제출대기')} · 서류준비 ${count('서류준비')}`,1],
-    ['새 공고',bids.filter(b=>b.fresh).length,bids.some(b=>b.stamp)?'지난 24시간 처음 잡힌 공고':'12/15 기준선 · 다음 수집부터 집계',5]
+    ['새 공고',bids.filter(b=>b.fresh).length,bids.some(b=>b.stamp)?'지난 24시간 처음 잡힌 공고':'12/15 기준선 · 다음 수집부터 집계',5,`정정 ${bids.filter(b=>b.correction).length}건`]
   ];
   $('#home').innerHTML = `
     <div class="heading"><h1>오늘 볼 것</h1>${date.getUTCMonth()+1}월 ${date.getUTCDate()}일 (${weekday(date)}) 기준 · 열린 공고 ${open.length}건</div>
-    <div class="kpis">${kpis.map(([label,n,note,s])=>`<div class="s${s}"><b>${label}</b><strong>${n}건</strong><span>${note}</span></div>`).join('')}</div>
+    <div class="kpis">${kpis.map(([label,n,note,s,extra])=>`<div class="s${s}"><b>${label}</b><strong>${n}건</strong><span>${note}${extra?` <small class="correction-count">${extra}</small>`:''}</span></div>`).join('')}</div>
     <section class="panel sequence"><div class="heading"><h2>진행 순서</h2>단계 변경 · 편집 권한자만</div>
     <div class="steps">${stages.map((s,i)=>`<a class="s${i}" href="#/진행">${i+1}. ${s}<strong>${count(s)}건</strong></a>`).join('')}</div></section>
     <div class="split"><section class="panel urgent"><div class="heading"><h2>마감 임박</h2>7일 안 · 마감 빠른 순</div>
     ${week.slice(0,6).map(b=>`<a class="brief" href="${detailURL(b)}">${dday(b,true)}${catTag(b)}
-      <span class="subject">${esc(b.title)}<small>${esc(b.org)}</small></span><b>${esc(amount(b))}</b>
+      <span class="subject">${bidTitle(b)}<small>${esc(b.org)}</small></span><b>${esc(amount(b))}</b>
       <small>${due(b).replace(md(today),'오늘')}</small>${badge(b)}</a>`).join('') || '<p>7일 안에 마감하는 공고 없음</p>'}
     <a class="more" href="#/전체?range=7">마감 임박 ${week.length}건 전체 보기 →</a></section>
     <section class="panel blockers"><h2>막힌 것 · 필요한 것</h2>
-    ${blocked.map(b=>`<a class="s2" href="${detailURL(b)}"><b>${esc(b.title)}</b>${esc(b.pick.blocker)} · 담당 ${esc(b.pick.owner||'미정')}</a>`).join('') || '<small>지금 막힌 것 없음</small>'}</section></div>
+    ${blocked.map(b=>`<a class="s2" href="${detailURL(b)}"><b>${bidTitle(b)}</b>${esc(b.pick.blocker)} · 담당 ${esc(b.pick.owner||'미정')}</a>`).join('') || '<small>지금 막힌 것 없음</small>'}</section></div>
     <div class="categories">${categories.map(cat=>{
       const list=open.filter(b=>b.cat===cat).sort((a,b)=>compareNumbers(a.stamp,b.stamp,-1));
       return `<section class="panel"><div class="heading">${catTag({cat})}<h2>${list.length}건</h2>열린 공고</div>
-        ${list.slice(0,3).map(b=>`<a href="${detailURL(b)}" class="recent">${esc(b.title)}<small>${esc(amount(b))} · ${md(b.deadline)}</small></a>`).join('')}
+        ${list.slice(0,3).map(b=>`<a href="${detailURL(b)}" class="recent">${bidTitle(b)}<small>${esc(amount(b))} · ${md(b.deadline)}</small></a>`).join('')}
         <a class="more" href="#/${cat}">${cat} 전체 보기 →</a></section>`;
     }).join('')}</div>
     <div class="panel collection"><b>수집 상태</b>${esc(collection())}${failedNote()?`<span class="fail-note">${esc(failedNote())}</span>`:''}<a href="#sources">자료 출처 ${esc(meta.sources_count)}곳 →</a></div>`;
@@ -216,10 +239,12 @@ function details(b) {
 function row(b) {
   const open = expanded.has(b.index);
   const unit = unitTxt(b);
+  const summary = clean(b.work)||b.task;
   return `<tr class="item ${b.closed || b.state==='패스'?'muted':''}" data-index="${b.index}">
     <td>${badge(b)}${b.pick?.rank?`<small>${esc(b.pick.rank)}순위</small>`:''}${page==='전체'?catTag(b):''}</td>
-    <td><button class="title" aria-expanded="${open}" aria-controls="detail-${b.index}">${esc(b.title)}</button>
-    <small title="${esc(b.task)}">${esc(clean(b.work)||b.task)}</small></td>
+    <td><button class="title" aria-expanded="${open}" aria-controls="detail-${b.index}">${bidTitle(b)}</button>
+    ${b.schedule?`<small class="schedule">${esc(b.schedule)}</small>`:''}
+    ${summary===b.schedule?'':`<small title="${esc(b.task)}">${esc(summary)}</small>`}</td>
     <td>${esc(b.org)}<small>${esc(b.regionLabel)}</small></td>
     <td class="money">${esc(amount(b))}${unit && b.amountValue!=null?`<small>${esc(unit)}</small>`:''}</td>
     <td>${due(b)}<div>${dday(b)}${b.deadline&&!b.time?' <small class="inline">시각 미확인</small>':''}</div></td>
@@ -246,7 +271,7 @@ function renderList(save=true) {
   const matches=list.filter(b=>b.search.includes(q) && (!fields.amount.value||fields.amount.value===b.band)
     && (!fields.region.value || (fields.region.value==='인천'?b.local:b.regionLabel===fields.region.value))
     && (!range || (range==='unknown'?!b.time:within(b,+range))));
-  const filterTab=(b,t)=>t==='전체'||b.group===t;
+  const filterTab=(b,t)=>t==='정정'?!!b.correction:t==='전체'||b.group===t;
   $('#category').innerHTML=`${page==='전체'?'':catTag({cat:page})}<h1>${page} 공고 ${list.length}건</h1>
     이번 주 마감 ${list.filter(b=>within(b,7)).length} · 진행 중 ${list.filter(active).length} · 패스 ${list.filter(b=>b.state==='패스').length}`;
   $('#tabs').innerHTML=tabs.map(t=>`<button data-tab="${t}" aria-pressed="${t===choice}">${t} ${matches.filter(b=>filterTab(b,t)).length}</button>`).join('');
@@ -278,16 +303,26 @@ function readList(params) {
 }
 function progressCard(b) {
   return `<a href="${detailURL(b)}" class="card s${stages.indexOf(b.state)}">
-    <div>${catTag(b)} ${dday(b)}</div><b>${esc(b.title)}</b><span>${esc(amount(b))}</span>
+    <div>${catTag(b)} ${dday(b)}</div><b>${bidTitle(b)}</b><span>${esc(amount(b))}</span>
     <div class="meter">${Array.from({length:5},(_,i)=>`<i class="${i<b.done?'filled':''}"></i>`).join('')}</div>
     <small>준비 ${b.done}/5 · 담당 ${esc(b.pick.owner||'미정')}</small>
     ${b.pick.blocker?`<span class="warning s2">⚠ ${esc(b.pick.blocker)}</span>`:''}</a>`;
 }
-function renderProgress(table=false) {
+function renderProgress(table=true) {
+  const params = new URLSearchParams(location.hash.split('?')[1]);
+  params.set('view',table?'table':'board');
+  history.replaceState(null,'',location.pathname+location.search+'#/진행?'+params);
   const list=bids.filter(b=>b.pick?.choice==='진행').sort(byDeadline);
-  const columns=['단계','분야','공고명','금액','접수 마감','준비','담당','막힌 것 · 다음 할 일'];
-  const values=b=>[b.state,b.cat,b.title,amount(b),due(b)+(b.closed?' 마감':''),b.done+'/5',b.pick.owner||'미정',[b.pick.blocker,b.pick.next].filter(Boolean).join(' · ')];
-  const rows=list.map(b=>`<tr>${values(b).map((v,i)=>`<td data-label="${columns[i]}">${i===0?badge(b):i===2?`<a href="${detailURL(b)}">${esc(v)}</a>`:esc(v)}</td>`).join('')}</tr>`).join('');
+  const rank=b=>Number(b.pick.rank)>0 ? Number(b.pick.rank) : Infinity;
+  if (table) list.sort((a,b)=>rank(a)-rank(b) || byDeadline(a,b));
+  const columns=['순위','공고명','담당','다음 할 일','준비','마감 D-day','막힌 것'];
+  const values=b=>[b.pick.rank||'—',b.title,b.pick.owner||'미정',b.pick.next||'—',b.done+'/5',due(b)+' '+dayLabel(b),b.pick.blocker||'—'];
+  const rows=list.map(b=>{
+    const cells=values(b).map(esc);
+    cells[1]=`<a href="${detailURL(b)}">${bidTitle(b)}</a>`;
+    cells[5]=dday(b)+(b.deadline?`<small>${esc(due(b))}</small>`:'');
+    return `<tr>${cells.map((v,i)=>`<td data-label="${columns[i]}">${v}</td>`).join('')}</tr>`;
+  }).join('');
   $('#progress').innerHTML=`<div class="heading"><h1>진행 현황</h1>
     <span>진행 중 ${list.filter(active).length}건 · 이번 주 제출 ${list.filter(b=>active(b)&&within(b,7)).length}건 · 막힌 것 ${list.filter(b=>b.pick.blocker).length}건</span>
     <button id="view">${table?'칸반으로 보기':'표로 보기'}</button><button id="copy">목록 텍스트 복사</button></div>
@@ -329,7 +364,7 @@ function showPage() {
   document.title=({progress:'진행 현황',sources:'자료 출처',home:'메인'}[section]||page)+' · 공고 보드';
   if (section==='home') renderHome(open);
   if (section==='board') readList(params);
-  if (section==='progress') renderProgress();
+  if (section==='progress') renderProgress(params.get('view')!=='board');
 }
 async function start() {
   const [data,sources,metadata,decisions]=await Promise.all([
@@ -389,6 +424,24 @@ async function start() {
     detail.hidden=!detail.hidden;
     item.querySelector('button').setAttribute('aria-expanded',!detail.hidden);
   };
+  document.addEventListener('keydown',e=>{
+    if ($('#board').hidden || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey ||
+        e.target.isContentEditable || e.target.closest('input,textarea,select')) return;
+    if (e.key==='/') {
+      e.preventDefault();
+      fields.q.focus();
+      return;
+    }
+    if (e.key!=='j' && e.key!=='k') return;
+    const titles=[...document.querySelectorAll('#rows .title')];
+    if (!titles.length) return;
+    e.preventDefault();
+    const current=titles.indexOf(document.activeElement);
+    const next=e.key==='j'?Math.min(current+1,titles.length-1):current<0?titles.length-1:Math.max(current-1,0);
+    // Focusing the native button also gives Enter the same toggle as a click.
+    titles[next].focus({preventScroll:true});
+    titles[next].closest('.item').scrollIntoView({block:'nearest'});
+  });
   $('#status').hidden=true;
   showPage();
   window.addEventListener('hashchange',showPage);

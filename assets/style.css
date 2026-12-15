@@ -50,6 +50,11 @@ h2 {font-size:16px}
 .kpis>div,.steps a,.card,.blockers,.categories section {display:flex; flex-direction:column; gap:6px}
 .kpis>div {border-radius:12px; padding:28px; font-size:16px}
 .kpis strong {font-size:52px}
+.correction-count {display:inline-block; color:#854d0e; white-space:nowrap}
+.corrected {display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; white-space:normal}
+.corrected .chip {white-space:normal}
+.item .schedule {white-space:normal}
+.item:has(.title:focus-visible) {box-shadow:inset 3px 0 var(--blue)}
 .kpis span {font-size:14px; color:var(--muted)}
 .sequence {padding:24px; line-height:1.4}
 .sequence .heading {font-size:13px; gap:10px; margin-bottom:16px}
@@ -75,7 +80,7 @@ h2 {font-size:16px}
 .collection {padding:14px 20px; gap:16px}
 #category .chip {font-size:15px}
 #tabs button {border-radius:999px; padding:8px 16px; font-size:14px}
-form {padding:12px 16px; gap:10px; min-height:126px; color:var(--ink)}
+form {padding:12px 16px; gap:10px; color:var(--ink)}
 input[type=search] {width:360px; max-width:100%; padding:9px 12px; background:var(--bg); border:none; border-radius:8px; font-size:13px}
 select {max-width:140px; padding-inline:10px}
 select[name=region] {width:102px}
@@ -117,6 +122,11 @@ dt {font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px}
 details {color:var(--muted)}
 p {padding:0 20px; color:var(--muted)}
 #progress>.heading {min-height:100px}
+#progress th:first-child {width:8%}
+#progress th:nth-child(2) {width:30%}
+#progress th:nth-child(3),#progress th:nth-child(5) {width:9%}
+#progress th:nth-child(6) {width:13%}
+#progress td {overflow-wrap:anywhere}
 .kanban {grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px}
 .kanban section {min-height:560px; padding:10px; border-radius:12px; background:#eef1f4}
 .kanban h2 {padding:4px; color:var(--muted); font-size:13px}
@@ -136,7 +146,6 @@ p {padding:0 20px; color:var(--muted)}
   .kanban section,.card {padding:6px}
   .bids th:first-child {width:12%}
   .bids th:nth-child(2) {width:29%}
-  form {min-height:0}
   input[type=search] {flex:1 1 240px}
 }
 @media(max-width:950px) {
