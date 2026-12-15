@@ -127,7 +127,7 @@ const badge = b => tag(b.state,'s'+stages.indexOf(b.state));
 const due = b => b.deadline ? md(b.deadline)+(b.time ? ' '+b.time : '') : '마감 미확인';
 const detailURL = b => '#/'+b.cat+'?id='+encodeURIComponent(b.id)+(b.closed?'&past=on':'');
 const active = b => b.group === '진행 중';
-const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^(공고문 확인 필요|미확인.*|[모름].*)$/,'');
+const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^(공고문 확인 필요|미확인.*|모름)$/,'');
 function amount(b) {
   if (b.amountValue != null) return /[~·]/.test(b.amount.split('(')[0]) ? b.display : won(b.amountValue);
   return b.cat !== '행사' && /건당|회당|건별|1회/.test(b.amount) ? clean(b.amount) : '총액 미확인';
@@ -233,7 +233,7 @@ function details(b) {
   const info = [['참가 조건',b.conds],['필요 서류',b.docs],['제출 방법',[b.methods.join(' · '),b.deadline_text].filter(Boolean).join(' · ')],
     ['진행 단계',[b.state,p.rank && p.rank+'순위',p.owner,p.next,p.blocker,p.pass_reason].filter(Boolean).join(' · ')]];
   return `<dl>${info.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(clean(v)||'미확인')}</dd></div>`).join('')}</dl>
-    <div class="controls">${[...stages,'패스'].map((s,i)=>`<button disabled title="편집 권한자만" class="s${i}" aria-pressed="${s===b.state}">${s}</button>`).join('')}${calendar(b)}</div>
+    <div class="controls">${[...stages,'패스'].map((s,i)=>`<button ${savePick?'data-bid="'+b.index+'" data-stage="'+s+'"':'disabled title="편집 권한자만"'} class="s${i}" aria-pressed="${s===b.state}">${s}</button>`).join('')}${calendar(b)}</div>
     <details><summary>과업 · 금액 · 출처 상세</summary>${[b.work,b.cat==='행사' && /건당|회당|건별/.test(b.amount)?amount(b):b.amount,b.cat!=='행사'&&b.unit,b.region,b.bid_no,b.source,b.grade].filter(Boolean).map(v=>esc(clean(v))).join('<br>')}</details>`;
 }
 function row(b) {
@@ -320,6 +320,13 @@ function renderProgress(table=true) {
   const rows=list.map(b=>{
     const cells=values(b).map(esc);
     cells[1]=`<a href="${detailURL(b)}">${bidTitle(b)}</a>`;
+    if (savePick) {
+      for (const [i,key] of [[2,'owner'],[3,'next'],[6,'blocker']]) {
+        cells[i]=`<input type="text" data-bid="${b.index}" data-field="${key}" aria-label="${columns[i]} · ${esc(b.title)}" value="${esc(b.pick[key])}">`;
+      }
+      cells[4]=`<div class="checks">${Array.from({length:5},(_,i)=>
+        `<input type="checkbox" data-bid="${b.index}" data-step="${i+1}" aria-label="준비 ${i+1}단계 · ${esc(b.title)}" ${i<b.done?'checked':''}>`).join('')}</div>`;
+    }
     cells[5]=dday(b)+(b.deadline?`<small>${esc(due(b))}</small>`:'');
     return `<tr>${cells.map((v,i)=>`<td data-label="${columns[i]}">${v}</td>`).join('')}</tr>`;
   }).join('');
@@ -354,28 +361,68 @@ function showPage() {
   if (!path && ['q','cat','amount','choice','mode','soon','local','past','sort','range','region'].some(key=>params.has(key))) {
     page=params.get('cat')?.replace('행사기획','행사')||'전체';
   }
-  const section=page==='진행'?'progress':page==='sources'?'sources':[...categories,'전체'].includes(page)?'board':'home';
+  const section=adminPage && ['자격','관리'].includes(page)?'admin':page==='진행'?'progress':page==='sources'?'sources':[...categories,'전체'].includes(page)?'board':'home';
   if (section==='home') page='';
   for (const el of document.querySelectorAll('main > section')) el.hidden=el.id!==section;
   const open=bids.filter(b=>!b.closed);
-  $('nav').innerHTML=['',...categories,'진행'].map(p=>`<a href="#/${p}" ${page===p?'aria-current="page"':''}>${!p?'메인':p==='진행'?'진행 현황':p+' '+open.filter(b=>b.cat===p).length}</a>`).join('');
+  $('nav').innerHTML=['',...categories,'진행',...(adminPage?['자격','관리']:[])].map(p=>`<a href="#/${p}" ${page===p?'aria-current="page"':''}>${!p?'메인':p==='진행'?'진행 현황':!categories.includes(p)?p:p+' '+open.filter(b=>b.cat===p).length}</a>`).join('');
   $('nav [aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});
   window.scrollTo(0,0);
   document.title=({progress:'진행 현황',sources:'자료 출처',home:'메인'}[section]||page)+' · 공고 보드';
+  adminPage?.(section==='admin'?page:null);
   if (section==='home') renderHome(open);
   if (section==='board') readList(params);
   if (section==='progress') renderProgress(params.get('view')!=='board');
 }
+let rawBids, publicPicks, remotePicks, savePick, adminPage=null;
+function applyPicks(items) {
+  const picks=new Map();
+  if (Array.isArray(items)) for (const p of items) {
+    if (['진행','패스'].includes(p?.choice)) picks.set(p.id,p);
+  }
+  bids=rawBids.map((b,i)=>decorate(b,i,picks.get(b.id)));
+}
+
+// null restores public data. An empty snapshot intentionally clears all picks.
+window.boardSetPicks=(items,write=null,admin=null)=>{
+  if (items==null && remotePicks==null && !adminPage && !admin) return;
+  const routeChanged=adminPage!==admin;
+  const reset=remotePicks!=null && items==null;
+  remotePicks=items;
+  savePick=write;
+  adminPage=admin;
+  if (!rawBids) return;
+  applyPicks(items ?? publicPicks);
+  if (reset) {
+    for (const id of ['home','rows','progress']) $('#'+id).replaceChildren();
+  }
+  if (routeChanged) return showPage();
+  if (!$('#board').hidden) renderList(false);
+  if (!$('#home').hidden) renderHome(bids.filter(b=>!b.closed));
+  if (!$('#progress').hidden) {
+    const input=document.activeElement;
+    const editing=write && input.matches('#progress input[data-field]');
+    const selection=editing && [input.selectionStart,input.selectionEnd];
+    renderProgress(new URLSearchParams(location.hash.split('?')[1]).get('view')!=='board');
+    if (editing) {
+      const replacement=$(`#progress input[data-bid="${input.dataset.bid}"][data-field="${input.dataset.field}"]`);
+      if (replacement) {
+        replacement.value=input.value;
+        replacement.focus({preventScroll:true});
+        replacement.setSelectionRange(...selection);
+      }
+    }
+  }
+};
+
 async function start() {
   const [data,sources,metadata,decisions]=await Promise.all([
     load('bids'),load('sources').catch(()=>[]),load('meta'),load('picks').catch(()=>null)
   ]);
   meta=metadata;
-  const picks=new Map();
-  if (Array.isArray(decisions?.picks)) for (const p of decisions.picks) {
-    if (['진행','패스'].includes(p?.choice)) picks.set(p.id,p);
-  }
-  bids=data.map((b,i)=>decorate(b,i,picks.get(b.id)));
+  rawBids=data;
+  publicPicks=decisions?.picks || [];
+  applyPicks(remotePicks ?? publicPicks);
   $('#updated').textContent=collection();
   sourceTables(sources);
   for (const region of new Set(['인천',...bids.map(b=>b.regionLabel).filter(v=>v && v!=='인천 포함').sort(korean.compare)])) {
@@ -413,6 +460,14 @@ async function start() {
     $('#tabs [aria-pressed=true]').focus({preventScroll:true});
   };
   $('#rows').onclick=e=>{
+    const {bid,stage}=e.target.dataset;
+    if (savePick && stage) {
+      const b=bids[bid];
+      const patch=stage==='패스'?{choice:'패스'}:{choice:'진행',stage,pass_reason:''};
+      if (!b.pick) Object.assign(patch,{done:0,owner:'',blocker:'',next:'',rank:null,pass_reason:'',stage:patch.stage||stages[0]});
+      savePick(b.id,patch);
+      return;
+    }
     const item=e.target.closest('.item');
     if (!item || e.target.closest('a')) return;
     const index=Number(item.dataset.index);
@@ -442,6 +497,12 @@ async function start() {
     titles[next].focus({preventScroll:true});
     titles[next].closest('.item').scrollIntoView({block:'nearest'});
   });
+  $('#progress').onchange=e=>{
+    const {bid,field,step}=e.target.dataset;
+    if (!savePick || bid==null) return;
+    if (step) savePick(bids[bid].id,{done:Number(step)-(e.target.checked?0:1)});
+    else if (field) savePick(bids[bid].id,{[field]:e.target.value.trim()});
+  };
   $('#status').hidden=true;
   showPage();
   window.addEventListener('hashchange',showPage);
