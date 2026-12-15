@@ -22,7 +22,7 @@ async function startAuth() {
     ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
   const account = document.createElement('div');
   account.id = 'account';
-  document.querySelector('header button').replaceWith(account);
+  document.querySelector('#login').replaceWith(account);
   const panel = document.createElement('section');
   panel.id = 'admin';
   panel.hidden = true;
@@ -38,7 +38,7 @@ async function startAuth() {
 
   function menu(user,role) {
     if (!user) {
-      account.innerHTML = '<button>Google로 로그인</button>';
+      account.innerHTML = '<button>Google 로그인</button>';
       account.querySelector('button').onclick = async () => {
         report('');
         try { await signInWithPopup(auth,new GoogleAuthProvider()); }
@@ -50,7 +50,7 @@ async function startAuth() {
     }
     account.innerHTML = `${role==='pending'?'<span class="chip s2">관리자 승인 대기</span>':''}
       <details><summary>${escape(user.displayName || user.email)} · ${role}</summary>
-      <button>로그아웃</button></details>`;
+      <div class="account-menu">${role==='admin'?'<a href="#/관리">사용자 관리</a>':''}<button>로그아웃</button></div></details>`;
     account.querySelector('button').onclick = () => signOut(auth).catch(()=>report('로그아웃 실패 · 다시 시도하세요.'));
   }
 
