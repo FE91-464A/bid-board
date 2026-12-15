@@ -355,3 +355,7 @@ footer .primary{flex:1;min-height:42px}
 .requirement summary::-webkit-details-marker{display:none}
 .requirement summary::after{content:" ▸"}
 .requirement details[open] summary::after{content:" ▾"}
+.decision .line:has(.submissionRow){display:grid;gap:4px}
+.submissionRow{font-size:13px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+.submissionRow+.submissionRow{margin-top:4px}
+.overview .total small{font-size:12px;white-space:nowrap}

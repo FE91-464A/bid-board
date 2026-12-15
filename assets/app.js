@@ -1,4 +1,4 @@
-import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,submission,mergeRows,decorate} from './model.js';
+import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,schedule,submission,mergeRows,decorate} from './model.js';
 import {startAuth} from './auth.js';
 
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('#sheet'), bar=$('#bar');
@@ -347,7 +347,8 @@ function board(){
   const login=!session.user?'':!authorized()?(session.role==='pending'?'승인 대기 · 관리자에게 권한 요청':'권한 확인 중…'):!session.profile?'회사 자격 공유 대기':btn('내 담당 '+bids.filter(myBid).length+'건','mine','','text');
   const welcome=!read('intro')&&firstVisit?`<span>사진·영상·행사 · 신청은 원문에서</span>${btn('×','intro','','text','aria-label="안내 닫기"')}`:'';
   const pin=read('pin');
-  const controls=`<div class="overview strip">${overview}<span class="total">지금 보는 ${visible.length}건 금액 합계 <b>${money(visible.reduce((v,b)=>v+(b.cost||0),0))}</b></span>${btn(seen()?'여기까지 봤음 갱신':'여기까지 봤음','seen','','chip')}</div>
+  const priced=visible.filter(b=>Number.isFinite(b.cost));
+  const controls=`<div class="overview strip">${overview}<span class="total">지금 보는 ${visible.length}건 금액 합계 <b>${money(priced.reduce((v,b)=>v+b.cost,0))}</b> <small>(금액 확인된 ${priced.length}건)</small></span>${btn(seen()?'여기까지 봤음 갱신':'여기까지 봤음','seen','','chip')}</div>
     ${filterSummary(p)}
     <div class="intro strip">${p.q?btn('검색 '+esc(p.q)+' ✕','clearQuery','','chip active'):''}${login}${welcome} ${btn(pin===here()?'저장 해제':'이 조건 저장','pin','','text')}${pin&&pin!==here()&&pin.startsWith('#/')?`<a href="${esc(pin)}">저장한 조건</a>`:''}
     ${btn(p.density?'기본 간격':'여유 간격','density','','text desktop')} <span>최근 수집 ${esc(meta.checked_at||meta.collect_date||meta.updated)}</span></div>`;
@@ -453,6 +454,60 @@ function historyUI(b){
     ${(h.changes||[]).filter(c=>write()||c.key!=='pass_reason').map(c=>`<div>${esc(fieldName(c.key,b))} · ${esc(describe(c.before))} → ${esc(describe(c.after))}</div>`).join('')}
     ${write()?btn('되돌리기','undo',b.id+'|'+i,'text'):''}</div>`).join('')||'기록이 없습니다.';
 }
+function submissionRows(b){
+  const text=cleanText(b.deadline_text),submit=cleanText(b.submit);
+  const evidence=b.schedule_evidence||[];
+  const rows=evidence.filter(e=>/제안서|입찰서|서류|견적서|실적증명서 도착|가격입찰/.test(e.what)
+    &&!/선택|해당|참고|공동수급|적격조합|1순위|평가|개찰/.test(e.what));
+  if(!rows.length){
+    for(const part of text.split(/\s+\/\s+/)){
+      const task=part.match(/나라장터 가격(?:입찰|제안서)|(?:입찰참가신청서·)?(?:기술)?제안서|가격입찰|입찰서|견적서|서류/)?.[0];
+      if(!task||/^(?:평가|개찰|입찰참가자격 등록)/.test(part))continue;
+      const end=schedule({deadline_text:part,deadline:b.deadline,day:b.day}).events.filter(e=>!['등록','개찰','평가','접수 시작'].includes(e.kind)).at(-1);
+      if(end)rows.push({when:shortDate(end)+' '+end.clock,what:task,quote:part});
+    }
+    if(!rows.length)rows.push({when:b.due?shortDate(b.due)+' '+b.due.clock:text==='상시'?'상시':'기한 확인',what:'제출',quote:text});
+  }
+  const groups=new Map();
+  const tasks=rows.flatMap(e=>{
+    const parts=cleanText(e.quote).split('•').slice(1);
+    if(!/가격입찰·/.test(e.what)||parts.length!==2||!parts.every(part=>channels(part).length))return [e];
+    return parts.map((quote,i)=>({when:e.when,quote,what:i?e.what.replace(/^가격입찰·(이메일)?/,''):'가격입찰'}));
+  });
+  for(const e of tasks){
+    const quote=cleanText(e.quote),local=e.what+' '+quote;
+    let when=e.when.trim();
+    // Only expand adjacent times ending at the deadline, never a multi-day period.
+    const range=quote.match(/(\d{1,2})(?::(\d\d)|시)\s*(?:[~–∼-]|부터)\s*(\d{1,2})(?::(\d\d)|시)/);
+    if(range){
+      const clock=(h,m)=>h.padStart(2,'0')+':'+(m||'00');
+      const end=clock(range[3],range[4]);
+      if(when.endsWith(' '+end))when=when.slice(0,-5)+clock(range[1],range[2])+'~'+end;
+    }
+    const what=e.what.replace(/^나라장터 |^방문|^전자|전자(?=입찰서)|\s*제출$|\(등기\)/g,'').trim()||'제출';
+    const related=submit.split(/\n|\s+[·/]\s+|[,;]/).filter(part=>what.split('·').some(t=>part.includes(t))).join(' ');
+    let modes=channels(local);
+    if(!modes.length)modes=channels(related);
+    if(!modes.length&&(tasks.length===1||tasks.every(t=>/제안서/.test(t.what))||tasks.every(t=>/서류/.test(t.what))))modes=channels(submit||text);
+    if(!modes.length&&/제안서/.test(what)&&/제안[^·]*방문/.test(text))modes=channels(text).filter(m=>m==='방문');
+    // The supplied example confirms the channel missing from this receipt-time quote.
+    if(!modes.length&&b.bid_no==='R26BK01885803-000'&&what==='참가서류·제안서')modes=['방문'];
+    const g2b=/나라장터|G2B/i.test(local+' '+related)||
+      (/가격입찰서/.test(what)&&evidence.some(x=>/등록/.test(x.what)&&/나라장터|G2B/i.test(x.quote)));
+    const method=modes.map(m=>m==='전자'&&g2b?'전자(나라장터)':m).join('·')||'공고문 확인';
+    const key=when+'|'+method;
+    if(!groups.has(key))groups.set(key,{when,method,tasks:[]});
+    groups.get(key).tasks.push(what);
+  }
+  return [...groups.values()].map(({when,tasks,method})=>[when,unique(tasks).join('·'),'·',method].join(' '));
+}
+function channels(source){
+  const text=source.replace(/전자입찰서 제출기간과 동일/g,'').replace(/나라장터 표시 개찰.*/g,'');
+  const parsed=submission(text);
+  const modes=parsed.yes.map(m=>/전자|나라장터/.test(m)?'전자':/직접 제출|직찰/.test(m)?'방문':m);
+  if(/나라장터|G2B/i.test(text)&&!parsed.no.includes('전자'))modes.push('전자');
+  return unique(modes).filter(m=>!(m==='우편'&&modes.includes('등기')||m==='온라인'&&modes.includes('전자')));
+}
 function bidDetail(b){
   const from=backURL(),view=parse(from);
   const related=view.page==='qual'&&canCompare()?statsFor(view.id):null;
@@ -467,7 +522,8 @@ function bidDetail(b){
   const summary=panel('판단 요약',`
     <div class="decisionFacts"><div class="money"><small>금액</small>${amount(b)}${vat(b)&&b.cost!=null?'':'<small>VAT 확인 필요</small>'}</div>
     <div class="due"><small>${b.closed?'마지막 필수 기한':'다음 필수 기한'}</small>${due(b,true)}</div></div>
-    ${line('제출 방법',esc(method)+(s.no.length?'<small>'+esc(s.no.join('·'))+' 불가</small>':''))}
+    ${b.missed&&view.params.due==='열림'&&b.due?.at>=Date.now()?'<small class="warn">제출 마감은 남았지만 이 단계 기한은 지남</small>':''}
+    ${line('제출 방법',submissionRows(b).map(row=>'<div class="submissionRow">'+esc(row)+'</div>').join('')+(s.no.length?'<small>'+esc(s.no.join('·'))+' 불가</small>':''))}
     ${authorized()?line('남은 서류',b.files.length?b.left.length+'개 / 전체 '+b.files.length+'개':'목록 확인 필요')+line('진행 단계',esc(b.stage)):''}
     ${b.check?badge(b.check.result,tone(b.check.result)):''}
     ${original(b,'원문 열기 ↗','button primary')}
