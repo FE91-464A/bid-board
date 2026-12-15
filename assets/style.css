@@ -347,3 +347,5 @@ p {padding:0 20px; color:var(--muted)}
 .role-pick{margin:8px 0 0;font-size:14px;line-height:1.7}
 .role-pick a{font-weight:600}
 .role-pick small{display:inline;margin-left:2px;color:#57606a}
+
+.site-intro{margin:4px 0 12px;color:#57606a;font-size:14px}

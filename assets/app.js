@@ -275,7 +275,8 @@ function nextDeadlines(open,current) {
 function decisionCards(open, current=Date.now()) {
   const day = dayKST(current);
   const tomorrow = dayKST(current+DAY);
-  return nextDeadlines(open,current).slice(0,3).map(({b,register})=>{
+  const ordered = nextDeadlines(open,current);
+  return [...ordered.filter(x=>x.b.link), ...ordered.filter(x=>!x.b.link)].slice(0,3).map(({b,register})=>{
     const date = register ? b.registration.date : b.deadline;
     const time = register ? b.registration.time : b.time;
     const when = date===day?'오늘':date===tomorrow?'내일':md(date);
@@ -316,6 +317,7 @@ function renderHome(open) {
   ];
   $('#home').innerHTML = `
     <div class="heading"><h1>오늘 볼 것</h1>${date.getUTCMonth()+1}월 ${date.getUTCDate()}일 (${weekday(date)}) 기준 · 열린 공고 ${open.length}건</div>
+    <p class="site-intro">사진·영상·행사 입찰 공고를 매일 모아 마감 빠른 순으로 보여줘요. 아래 '오늘 판단할 공고'부터 보세요.</p>
     <div class="kpis">${kpis.map(([label,list,note,s,extra],i)=>`<button type="button" class="s${s}" aria-expanded="false" aria-controls="kpi-list" data-kpi="${i}"><b>${label}</b><strong>${baseline&&label==='새 공고'?'비교 전':list?list.length+'건':'—'}</strong><span>${note}${extra?` <small class="correction-count">${extra}</small>`:''}</span></button>`).join('')}</div>
     <section class="panel decisions" id="kpi-list" hidden></section>
     <section><h2>오늘 판단할 공고</h2><div class="decision-cards">${decisionCards(open)}</div></section>
