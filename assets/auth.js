@@ -1,4 +1,5 @@
 async function startAuth() {
+  window.boardAuthState?.('anon',{role:null});
   const config = await import('./firebase-config.js').catch(() => null);
   const options = config?.firebaseConfig ?? config?.default;
   if (!options?.apiKey || !options.authDomain || !options.projectId) return;
@@ -140,6 +141,7 @@ async function startAuth() {
     reset();
     report('');
     menu(user,'권한 확인 중');
+    window.boardAuthState?.(user?'loading':'anon',{role:null});
     if (!user) return;
     const ref = doc(users,user.uid);
     try {
@@ -152,6 +154,7 @@ async function startAuth() {
       let revision = 0;
       stopProfile = onSnapshot(ref,async snapshot=>{
         const current = ++revision;
+        window.boardAuthState?.('loading',{role:null});
         reset();
         let role = snapshot.data()?.role;
         // Check the email exception through the rules without exposing the address
@@ -167,6 +170,7 @@ async function startAuth() {
           if (token!==session || current!==revision) return;
         }
         menu(user,roles.includes(role)?role:'pending');
+        window.boardAuthState?.(['viewer','editor','admin'].includes(role)?'loading':'pending',{role:roles.includes(role)?role:'pending'});
         if (!['viewer','editor','admin'].includes(role)) return;
         const write = role==='viewer'?null:async (id,patch)=>{
           report('');
@@ -176,14 +180,18 @@ async function startAuth() {
         };
         const route = role==='admin'?adminPage:null;
         window.boardSetPicks([],null,route);
+        let first = true;
         stopPicks = onSnapshot(collection(db,'picks'),snapshot=>{
           const items = snapshot.docs.map(item=>({...item.data(),id:item.id}));
           window.boardSetPicks(items,write,route);
+          if (first) window.boardAuthState?.('ready',{role});
+          first = false;
         },()=>{
+          window.boardAuthState?.('loading',{role});
           window.boardSetPicks([],null,route);
           report('진행 자료를 불러오지 못했습니다. 권한과 연결을 확인하세요.');
         });
-      },()=>{ revision++; reset(); menu(user,'권한 확인 실패'); report('권한을 확인하지 못했습니다.'); });
+      },()=>{ revision++; window.boardAuthState?.('loading',{role:null}); reset(); menu(user,'권한 확인 실패'); report('권한을 확인하지 못했습니다.'); });
     } catch {
       if (token===session) { menu(user,'권한 확인 실패'); report('사용자 등록 또는 권한 확인 실패 · 다시 로그인하세요.'); }
     }

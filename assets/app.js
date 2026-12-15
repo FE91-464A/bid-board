@@ -15,6 +15,8 @@ const link = (url, label, fallback) => /^https?:\/\//i.test(url)
   : `<span>${escapeHTML(fallback)}</span>`;
 
 let bids, meta, page, choice, sortKey, dir;
+let authState = 'anon';
+const progressHint = () => authState==='pending'?'승인 대기':'로그인하면 보여요';
 const expanded = new Set();
 
 function won(v) {
@@ -254,13 +256,16 @@ function decisionFact(b) {
   if (/법인한정(?:$|[\/,·]|[:：]?(?:예|필수|해당됨|법인만))|법인만참가/.test(conditions)) return '법인 한정';
   return '';
 }
+function nextDeadlines(open,current) {
+  return open.filter(b=>!b.closed && b.end>=current).map(b=>{
+    const register = b.registerAt!=null && b.registerAt>=current && b.registerAt<b.end;
+    return {b,register,at:register?b.registerAt:b.end};
+  }).sort((a,b)=>compareNumbers(a.at,b.at,1));
+}
 function decisionCards(open, current=Date.now()) {
   const day = dayKST(current);
   const tomorrow = dayKST(current+DAY);
-  return open.filter(b=>b.end>=current).map(b=>{
-    const register = b.registerAt!=null && b.registerAt>=current && b.registerAt<b.end;
-    return {b,register,at:register?b.registerAt:b.end};
-  }).sort((a,b)=>compareNumbers(a.at,b.at,1)).slice(0,3).map(({b,register})=>{
+  return nextDeadlines(open,current).slice(0,3).map(({b,register})=>{
     const date = register ? b.registration.date : b.deadline;
     const time = register ? b.registration.time : b.time;
     const when = date===day?'오늘':date===tomorrow?'내일':md(date);
@@ -290,15 +295,15 @@ function renderHome(open) {
   const kpis = [
     ['오늘 마감',todayBids,'시각 미확인 '+todayBids.filter(b=>!b.time).length+'건',4],
     ['7일 안 마감',week,md(last.toISOString())+'까지',2],
-    ['진행 중',bids.filter(active).sort(byDeadline),`제출대기 ${count('제출대기')} · 서류준비 ${count('서류준비')}`,1],
+    ['진행 중',authState==='ready'?bids.filter(active).sort(byDeadline):null,authState!=='ready'?progressHint():`제출대기 ${count('제출대기')} · 서류준비 ${count('서류준비')}`,1],
     ['새 공고',bids.filter(b=>b.fresh).sort(byDeadline),baseline?'첫 수집 12/15 · 다음 수집부터':'지난 24시간 처음 잡힌 공고',5,`정정 ${bids.filter(b=>b.correction).length}건`]
   ];
   $('#home').innerHTML = `
     <div class="heading"><h1>오늘 볼 것</h1>${date.getUTCMonth()+1}월 ${date.getUTCDate()}일 (${weekday(date)}) 기준 · 열린 공고 ${open.length}건</div>
-    <div class="kpis">${kpis.map(([label,list,note,s,extra],i)=>`<button type="button" class="s${s}" aria-expanded="false" aria-controls="kpi-list" data-kpi="${i}"><b>${label}</b><strong>${baseline&&label==='새 공고'?'비교 전':list.length+'건'}</strong><span>${note}${extra?` <small class="correction-count">${extra}</small>`:''}</span></button>`).join('')}</div>
+    <div class="kpis">${kpis.map(([label,list,note,s,extra],i)=>`<button type="button" class="s${s}" aria-expanded="false" aria-controls="kpi-list" data-kpi="${i}"><b>${label}</b><strong>${baseline&&label==='새 공고'?'비교 전':list?list.length+'건':'—'}</strong><span>${note}${extra?` <small class="correction-count">${extra}</small>`:''}</span></button>`).join('')}</div>
     <section class="panel decisions" id="kpi-list" hidden></section>
     <section><h2>오늘 판단할 공고</h2><div class="decision-cards">${decisionCards(open)}</div></section>
-    ${empty?'':sequence}
+    ${empty || authState!=='ready'?'':sequence}
     <div class="split"><section class="panel urgent"><div class="heading"><h2>마감 임박</h2>7일 안 · 마감 빠른 순</div>
     ${week.slice(0,6).map(b=>`<a class="brief" href="${detailURL(b)}">${dday(b,true)}${catTag(b)}
       <span class="subject">${bidTitle(b)}<small>${esc(b.org)}</small></span><b>${esc(amount(b))}</b>
@@ -306,7 +311,7 @@ function renderHome(open) {
     <a class="more" href="#/전체?range=7">마감 임박 ${week.length}건 전체 보기 →</a></section>
     <section class="panel blockers"><h2>막힌 것 · 필요한 것</h2>
     ${blocked.map(b=>`<a class="s2" href="${detailURL(b)}"><b>${bidTitle(b)}</b>${esc(b.pick.blocker)} · 담당 ${esc(b.pick.owner||'미정')}</a>`).join('') || '<small>지금 막힌 것 없음</small>'}</section></div>
-    ${empty?sequence:''}
+    ${empty && authState==='ready'?sequence:''}
     <div class="categories">${categories.map(cat=>{
       const list=open.filter(b=>b.cat===cat).sort((a,b)=>compareNumbers(a.stamp,b.stamp,-1));
       return `<section class="panel"><div class="heading">${catTag({cat})}<h2>${list.length}건</h2>열린 공고</div>
@@ -317,6 +322,10 @@ function renderHome(open) {
   const panel = $('#kpi-list');
   const buttons = document.querySelectorAll('[data-kpi]');
   for (const button of buttons) button.onclick = () => {
+    if (!kpis[button.dataset.kpi][1]) {
+      location.hash='#/진행';
+      return;
+    }
     const show = button.getAttribute('aria-expanded')!=='true';
     for (const item of buttons) item.setAttribute('aria-expanded',String(show && item===button));
     const [label,list,note] = kpis[button.dataset.kpi];
@@ -439,11 +448,48 @@ function progressCard(b) {
     <small>준비 ${b.done}/5 · 담당 ${esc(b.pick.owner||'미정')}</small>
     ${b.pick.blocker?`<span class="warning s2">⚠ ${esc(b.pick.blocker)}</span>`:''}</a>`;
 }
+function progressIntro(list) {
+  if (authState!=='ready') {
+    const login = authState==='anon' && $('#account > button');
+    const title = authState==='pending'?'관리자 승인 대기':
+      authState==='loading'?'팀 진행 상황을 불러오고 있어요':'팀 진행 상황은 로그인해야 보여요';
+    return `<section class="progress-task locked"><h2>${title}</h2>
+      <span>진행 중 — · ${progressHint()}<br>‘—’는 진행 건수를 아직 불러오지 못했다는 뜻이에요.</span>
+      ${login?'<button id="progress-login">Google로 로그인</button>':''}</section>`;
+  }
+  if (!list.length) return `<section class="progress-task empty-task"><h2>오늘 내 할 일 0건</h2>
+    <span>진행으로 담은 공고가 없어요.</span><a href="#/" id="review-bids">검토할 공고 보기</a></section>`;
+  const current = Date.now();
+  const task = nextDeadlines(list.filter(b=>b.state!=='결과' && b.pick.stage!=='패스'),current)
+    .find(item=>Number.isFinite(item.at));
+  if (!task) return '<section class="progress-task empty-task"><h2>오늘 내 할 일</h2><span>예정된 등록·제출 기한이 없어요.</span></section>';
+  const {b,register} = task;
+  const {date,time} = register?b.registration:{date:b.deadline,time:b.time};
+  const when = date===dayKST(current)?'오늘':date===dayKST(current+DAY)?'내일':md(date);
+  const defaults = {검토중:'원문·첨부 읽기',진행결정:'제출 일정과 필요 서류 확인',서류준비:'제출 서류 준비',
+    견적:'견적·단가 확인',제출대기:'제출 전 최종 확인',제출완료:'접수 내역 확인'};
+  const action = b.pick.next?.trim() || defaults[b.state];
+  return `<section class="progress-task upcoming">
+    <b>오늘 내 할 일 · ${when} ${time?time+'까지':'시각 미확인'} · ${register?'등록':'제출'}</b>
+    <h2>${esc(action)}</h2><span>${bidTitle(b)} · ${esc(b.place || b.org || b.regionLabel || '기관 미확인')}</span>
+    <a href="${detailURL(b)}">원문·체크리스트 열기</a></section>`;
+}
 function renderProgress(table=true) {
   const params = new URLSearchParams(location.hash.split('?')[1]);
   params.set('view',table?'table':'board');
   history.replaceState(null,'',location.pathname+location.search+'#/진행?'+params);
-  const list=bids.filter(b=>b.pick?.choice==='진행').sort(byDeadline);
+  const list=authState==='ready'?bids.filter(b=>b.pick?.choice==='진행').sort(byDeadline):[];
+  const intro = `<h1>진행 현황</h1>${progressIntro(list)}`;
+  if (!list.length) {
+    $('#progress').innerHTML=intro;
+    const login=$('#progress-login');
+    if (login) login.onclick=()=>$('#account > button')?.click();
+    const review=$('#review-bids');
+    if (review) review.onclick=()=>window.addEventListener('hashchange',()=>{
+      $('.decision-cards')?.parentElement.scrollIntoView({block:'start'});
+    },{once:true});
+    return;
+  }
   const rank=b=>Number(b.pick.rank)>0 ? Number(b.pick.rank) : Infinity;
   if (table) list.sort((a,b)=>rank(a)-rank(b) || byDeadline(a,b));
   const columns=['순위','공고명','담당','다음 할 일','준비','마감 D-day','막힌 것'];
@@ -461,13 +507,13 @@ function renderProgress(table=true) {
     cells[5]=dday(b)+(b.deadline?`<small>${esc(due(b))}</small>`:'');
     return `<tr>${cells.map((v,i)=>`<td data-label="${columns[i]}">${v}</td>`).join('')}</tr>`;
   }).join('');
-  $('#progress').innerHTML=`<div class="heading"><h1>진행 현황</h1>
+  $('#progress').innerHTML=`${intro}<div class="heading">
     <span>진행 중 ${list.filter(active).length}건 · 이번 주 제출 ${list.filter(b=>active(b)&&within(b,7)).length}건 · 막힌 것 ${list.filter(b=>b.pick.blocker).length}건</span>
     <button id="view">${table?'칸반으로 보기':'표로 보기'}</button><button id="copy">목록 텍스트 복사</button></div>
-    ${table?`<div class="panel listing"><table><thead><tr>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${rows?'':'<p>아직 없음</p>'}</div>`:
+    ${table?`<div class="panel listing"><table><thead><tr>${columns.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`:
       `<div class="kanban">${stages.map((s,i)=>{
         const items=list.filter(b=>b.state===s);
-        return `<section><h2>${tag(s,'s'+i)} ${items.length}</h2>${items.map(progressCard).join('')||'<small>아직 없음</small>'}</section>`;
+        return `<section><h2>${tag(s,'s'+i)} ${items.length}</h2>${items.map(progressCard).join('')}</section>`;
       }).join('')}</div>`}`;
   $('#view').onclick=()=>renderProgress(!table);
   const copy=$('#copy');
@@ -506,7 +552,14 @@ function showPage() {
   if (section==='progress') renderProgress(params.get('view')!=='board');
 }
 let rawBids, publicPicks, remotePicks, savePick, adminPage=null;
+window.boardAuthState=(state,{role}={})=>{
+  authState=role==='pending'?'pending':state;
+  if (!bids) return;
+  if (!$('#home').hidden) renderHome(bids.filter(b=>!b.closed));
+  if (!$('#progress').hidden) renderProgress(new URLSearchParams(location.hash.split('?')[1]).get('view')!=='board');
+};
 function applyPicks(items) {
+  if (items && !Array.isArray(items)) items=items.id?[items]:Object.entries(items).map(([id,pick])=>({...pick,id}));
   const picks=new Map();
   if (Array.isArray(items)) for (const p of items) {
     if (['진행','패스'].includes(p?.choice)) picks.set(p.id,p);
@@ -636,6 +689,11 @@ async function start() {
   };
   // Update visible registration warnings without rebuilding open details or forms.
   setInterval(()=>{
+    const task = $('#progress .upcoming');
+    if (task && !$('#progress').hidden) {
+      const next = progressIntro(bids.filter(b=>b.pick?.choice==='진행'));
+      if (task.outerHTML!==next) task.outerHTML=next;
+    }
     const cards = $('.decision-cards');
     if (cards && !$('#home').hidden) {
       const next = decisionCards(bids.filter(b=>!b.closed));
