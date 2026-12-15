@@ -339,3 +339,7 @@ p {padding:0 20px; color:var(--muted)}
   .qual-table input {flex:1; padding:7px; border:1px solid var(--line)}
   .qual-links {flex:1}
 }
+
+.rank-move{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rank-move button{min-width:32px;min-height:32px;padding:0;border:1px solid #d0d7de;border-radius:6px;background:#fff;font-size:12px;cursor:pointer}
+@media (max-width:640px){.rank-move button{min-width:40px;min-height:40px}}

@@ -512,6 +512,7 @@ function renderProgress(table=true) {
       cells[4]=`<div class="checks">${Array.from({length:5},(_,i)=>
         `<input type="checkbox" data-bid="${b.index}" data-step="${i+1}" aria-label="준비 ${i+1}단계 · ${esc(b.title)}" ${i<b.done?'checked':''}>`).join('')}</div>`;
     }
+    if (savePick && table) cells[0]=`<span class="rank-move">${esc(b.pick.rank||'—')}<button type="button" data-move="-1" data-bid="${b.index}" aria-label="순위 올리기 · ${esc(b.title)}">▲</button><button type="button" data-move="1" data-bid="${b.index}" aria-label="순위 내리기 · ${esc(b.title)}">▼</button></span>`;
     cells[5]=dday(b)+(b.deadline?`<small>${esc(due(b))}</small>`:'');
     return `<tr>${cells.map((v,i)=>`<td data-label="${columns[i]}">${v}</td>`).join('')}</tr>`;
   }).join('');
@@ -524,6 +525,16 @@ function renderProgress(table=true) {
         return `<section><h2>${tag(s,'s'+i)} ${items.length}</h2>${items.map(progressCard).join('')}</section>`;
       }).join('')}</div>`}`;
   $('#view').onclick=()=>renderProgress(!table);
+  $('#progress').onclick=e=>{
+    const btn=e.target.closest('[data-move]');
+    if (!btn || !savePick) return;
+    const order=[...list];
+    const at=order.findIndex(b=>String(b.index)===btn.dataset.bid);
+    const to=at+Number(btn.dataset.move);
+    if (at<0 || to<0 || to>=order.length) return;
+    [order[at],order[to]]=[order[to],order[at]];
+    order.forEach((b,i)=>{ if (Number(b.pick.rank)!==i+1) savePick(b.id,{rank:i+1}); });
+  };
   const copy=$('#copy');
   copy.onclick=async()=>{
     const text=[columns,...list.map(values)].map(row=>row.join('\t')).join('\n');
