@@ -1,0 +1,1026 @@
+[
+ {
+  "name": "나라장터 G2B",
+  "url": "https://www.g2b.go.kr/",
+  "group": "국가 전자조달",
+  "what": "중앙·지자체·공공기관 용역 공고 대부분",
+  "how": "PlayMCP 자동(오늘 API 오류) + 집계 사이트로 보완",
+  "checked": "12/15"
+ },
+ {
+  "name": "누리장터(민간)",
+  "url": "https://nuri.g2b.go.kr/",
+  "group": "국가 전자조달",
+  "what": "민간·비영리 기관 공고(컴패션 등)",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "국방전자조달 D2B",
+  "url": "https://www.d2b.go.kr/",
+  "group": "국가 전자조달",
+  "what": "국방·군 홍보영상",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "S2B 학교장터",
+  "url": "https://www.s2b.kr/",
+  "group": "국가 전자조달",
+  "what": "학교 졸업앨범·행사 촬영 견적",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "ALIO 공공기관 입찰정보",
+  "url": "https://www.alio.go.kr/",
+  "group": "국가 전자조달",
+  "what": "공공기관 입찰 공시 모음",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "이비즈포유 EBIZ4U",
+  "url": "https://www.ebiz4u.co.kr/home.do",
+  "group": "국가 전자조달",
+  "what": "대학·사립기관 전자입찰",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "이음장터(조달청 소액 견적)",
+  "url": "https://service.g2b.go.kr/",
+  "group": "국가 전자조달",
+  "what": "소액 용역 견적·거래",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "인천광역시 입찰정보",
+  "url": "https://www.incheon.go.kr/contract/CTRT020100",
+  "group": "지자체",
+  "what": "인천시 용역 입찰·개찰(인천 우선)",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "서울시 계약마당",
+  "url": "https://contract.seoul.go.kr/",
+  "group": "지자체",
+  "what": "서울시 발주 계약·입찰",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "경기도",
+  "url": "https://www.gg.go.kr/",
+  "group": "지자체",
+  "what": "경기도 고시공고",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "부산시 계약현황",
+  "url": "https://www.busan.go.kr/depart/abcontract",
+  "group": "지자체",
+  "what": "계약 결과(신규 공고 아님, 단가 참고)",
+  "how": "단가 참고용",
+  "checked": "12/15"
+ },
+ {
+  "name": "인천 군·구 11곳(제물포·영종·미추홀·연수·남동·부평·계양·서해·검단·강화·옹진)",
+  "url": "",
+  "group": "지자체",
+  "what": "구청 자체 입찰·계약 게시판",
+  "how": "나라장터 수요기관으로 수집",
+  "checked": "12/15"
+ },
+ {
+  "name": "충청남도 계약정보공개",
+  "url": "https://www.chungnam.go.kr/gyeyak.do",
+  "group": "지자체",
+  "what": "입찰공고·사전규격·개찰",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "인천관광공사",
+  "url": "https://ito.or.kr/main/bbs/bbsMsgList.do",
+  "group": "공기업·공공기관",
+  "what": "INK콘서트 방송제작·야시장·야행 운영대행 등",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "인천국제공항공사 전자입찰",
+  "url": "https://ebid.airport.kr/",
+  "group": "공기업·공공기관",
+  "what": "공항 홍보영상·행사",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "한전 SRM",
+  "url": "https://srm.kepco.net/",
+  "group": "공기업·공공기관",
+  "what": "한전 기획영상 등",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "코레일 전자조달",
+  "url": "https://ebid.korail.com/",
+  "group": "공기업·공공기관",
+  "what": "철도 홍보",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "LH e-Bid",
+  "url": "https://ebid.lh.or.kr/",
+  "group": "공기업·공공기관",
+  "what": "LH 홍보·행사",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "K-water 전자조달",
+  "url": "https://ebid.kwater.or.kr/",
+  "group": "공기업·공공기관",
+  "what": "수자원공사 홍보",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "한국도로공사 전자조달",
+  "url": "https://ebid.ex.co.kr/",
+  "group": "공기업·공공기관",
+  "what": "도로공사 홍보",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "한국수력원자력",
+  "url": "https://ebiz.khnp.co.kr/",
+  "group": "공기업·공공기관",
+  "what": "한수원 홍보",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "투어라즈(한국관광공사)",
+  "url": "https://touraz.kr/publicTenderList",
+  "group": "공기업·공공기관",
+  "what": "관광공사·유관기관 공고",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "KOTRA",
+  "url": "https://www.kotra.or.kr/",
+  "group": "공기업·공공기관",
+  "what": "해외전시·행사 촬영",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "서울주택도시공사 SH",
+  "url": "https://www.i-sh.co.kr/",
+  "group": "공기업·공공기관",
+  "what": "SH 홍보",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "인천교통공사 입찰공고",
+  "url": "https://www.ictr.or.kr/main/board/bidding/announce.jsp",
+  "group": "공기업·공공기관",
+  "what": "교통공사 발주",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "인천항만공사 입찰",
+  "url": "https://www.icpa.or.kr/bid/list.do",
+  "group": "공기업·공공기관",
+  "what": "항만 운영·임대 위주, 홍보 가끔",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "인천테크노파크",
+  "url": "https://www.itp.or.kr/intro.asp",
+  "group": "공기업·공공기관",
+  "what": "기관공고(직링크 오류)",
+  "how": "비드프로·나라장터로 수집",
+  "checked": "12/15"
+ },
+ {
+  "name": "한국문화예술위원회 입찰공고",
+  "url": "https://arko.or.kr/board/list/4055",
+  "group": "문화재단·진흥원",
+  "what": "공연 영상 촬영·아카이빙, 교육 운영",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "경기콘텐츠진흥원 사업공고",
+  "url": "https://www.gcon.or.kr/gcon/business/gconNotice/list.do",
+  "group": "문화재단·진흥원",
+  "what": "사업·참가 모집(입찰 전용 아님)",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "한국콘텐츠진흥원 입찰정보",
+  "url": "https://kocca.kr/kocca/pims/list.do",
+  "group": "문화재단·진흥원",
+  "what": "콘텐츠 제작·행사",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "서울문화재단 계약정보",
+  "url": "https://www.sfac.or.kr/info/info/EstmContractList.do",
+  "group": "문화재단·진흥원",
+  "what": "수의계약 내역(단가 참고), 입찰공고 별도",
+  "how": "단가 참고용",
+  "checked": "12/15"
+ },
+ {
+  "name": "분당서울대병원 입찰",
+  "url": "https://www.snubh.org/intro/news/bid/list.do",
+  "group": "대학·병원",
+  "what": "병원 홍보·행사",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "서울대병원 입찰정보",
+  "url": "https://cancer.snuh.org/board/B004/view.do?bbs_no=4353",
+  "group": "대학·병원",
+  "what": "원공고는 G2B·ALIO",
+  "how": "G2B로 수집",
+  "checked": "12/15"
+ },
+ {
+  "name": "원주세브란스 입찰",
+  "url": "https://www.ywmc.or.kr/web/www/notice_tender",
+  "group": "대학·병원",
+  "what": "병원 공고",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "한양대의료원 입찰",
+  "url": "https://www.hyumc.com/hyumc/board/commBoardBidList.do",
+  "group": "대학·병원",
+  "what": "병원 공고",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "인천대학교 입찰공고",
+  "url": "https://www.inu.ac.kr/inu/1523/subview.do",
+  "group": "대학·병원",
+  "what": "대학 용역·MRO 견적",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "인하대학교 입찰공고",
+  "url": "https://www.inha.ac.kr/kr/951/subview.do",
+  "group": "대학·병원",
+  "what": "대회·교육운영 용역",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "가천대 길병원 입찰공고",
+  "url": "https://www.gilhospital.kr/web/www/-152",
+  "group": "대학·병원",
+  "what": "병원 공고(2026년 건은 나라장터)",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "비드프로",
+  "url": "https://www.bidpro.co.kr/main.asp",
+  "group": "입찰 정보 모음",
+  "what": "나라장터+자체입찰 집계",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "서울비드",
+  "url": "https://seoul.bid/search",
+  "group": "입찰 정보 모음",
+  "what": "민간 집계(FC서울 등 민간 공고 포함)",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "입찰24",
+  "url": "https://bid24.kr/",
+  "group": "입찰 정보 모음",
+  "what": "나라장터 집계",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "모두입찰",
+  "url": "https://www.modoobid.co.kr/",
+  "group": "입찰 정보 모음",
+  "what": "입찰 집계(한전 등)",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "비드맵",
+  "url": "https://bidmap.co.kr/",
+  "group": "입찰 정보 모음",
+  "what": "나라장터 집계",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "인포21C",
+  "url": "https://www.info21c.net/",
+  "group": "입찰 정보 모음",
+  "what": "입찰 집계",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "pikk BIDS",
+  "url": "https://pikk.co.kr/bids",
+  "group": "입찰 정보 모음",
+  "what": "광고·마케팅 공고(현대차·구단·공공 홍보)",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "스타비드",
+  "url": "https://starbid.co.kr/",
+  "group": "입찰 정보 모음",
+  "what": "입찰정보",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "대한입찰정보",
+  "url": "https://www.daehanbid.co.kr/",
+  "group": "입찰 정보 모음",
+  "what": "입찰정보",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "고비드",
+  "url": "https://go-bid.co.kr/",
+  "group": "입찰 정보 모음",
+  "what": "나라장터 집계·분석",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "사회복지공동모금회",
+  "url": "https://www.chest.or.kr/",
+  "group": "민간·비영리",
+  "what": "유튜브·캠페인 영상",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "필름메이커스",
+  "url": "https://www.filmmakers.co.kr/",
+  "group": "프리랜서·모집",
+  "what": "행사 스케치·촬영감독 건별 모집",
+  "how": "매일 서브에이전트",
+  "checked": "12/15"
+ },
+ {
+  "name": "크몽 엔터프라이즈",
+  "url": "https://kmong.com/",
+  "group": "프리랜서·모집",
+  "what": "기업 외주 요청",
+  "how": "주 1회 열람(먼저 영업 금지)",
+  "checked": "12/15"
+ },
+ {
+  "name": "숨고",
+  "url": "https://soomgo.com/",
+  "group": "프리랜서·모집",
+  "what": "요청서 매칭",
+  "how": "요청 들어올 때만",
+  "checked": "12/15"
+ },
+ {
+  "name": "영화진흥위원회 구인",
+  "url": "https://www.kofic.kr/",
+  "group": "프리랜서·모집",
+  "what": "영화계 스태프 구인",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "한국MICE협회 입찰공고",
+  "url": "https://micekorea.or.kr/page/tender-notice",
+  "group": "행사·MICE",
+  "what": "행사·컨벤션 운영 공고",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "코엑스 입찰공고",
+  "url": "https://www.coex.co.kr/guide/notification/coex-bid/",
+  "group": "행사·MICE",
+  "what": "전시장 자체 행사 운영",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "송도컨벤시아",
+  "url": "https://songdoconvensia.visitincheon.or.kr/",
+  "group": "행사·MICE",
+  "what": "인천 MICE 개최지원",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "킨텍스",
+  "url": "https://www.kintex.com/",
+  "group": "행사·MICE",
+  "what": "전시장, 발주는 나라장터",
+  "how": "G2B로 수집",
+  "checked": "12/15"
+ },
+ {
+  "name": "벡스코",
+  "url": "https://www.bexco.co.kr/",
+  "group": "행사·MICE",
+  "what": "부산 전시장",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "이벤트넷 업무마켓",
+  "url": "https://eventnet.co.kr/market/",
+  "group": "행사·MICE",
+  "what": "행사 용역·인력·장비(공급자 게시 위주)",
+  "how": "주 1회 열람",
+  "checked": "12/15"
+ },
+ {
+  "name": "고용노동부",
+  "url": "https://www.moel.go.kr/info/govsupport/govsupportcon/govSupportSubView.do?bbs_seq=20251101267",
+  "group": "공기업·공공기관",
+  "what": "예: 2026 현장소통 홍보영상 제작 용역",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "문화체육관광부",
+  "url": "https://www.mcst.go.kr/site/s_notice/notice/bidView.jsp?pSeq=20699",
+  "group": "공기업·공공기관",
+  "what": "예: 통합돌봄 제도 홍보영상 제작 협력사 선정",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "대전광역시청",
+  "url": "https://www.daejeon.go.kr/drh/drhGosiView.do?conifmenddt=2026-12-31&conifmstdt=2026-01-01&gosigbn=A&menuSeq=1908&pageIndex=1&sno=53955&title=",
+  "group": "지자체",
+  "what": "예: 2026 대전 0시 축제 행사 운영 대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "아산시청",
+  "url": "https://asan.go.kr/main/cms/?PageNo=42&m_mode=view&mgt_no=79759&no=483",
+  "group": "지자체",
+  "what": "예: 지중해마을 문화축제·크리스마스 축제 행사대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "김포시청",
+  "url": "https://www.gimpo.go.kr/portal/ntfcPblancView.do?cate_cd=1%2F%EB%B2%95%EB%A0%B9%2F%EC%A7%80%EB%B0%A9%EC%9E%AC%EC%A0%95%EB%B2%95&key=1004&ntcn_no=75453&pageIndex=39&searchCnd=not_ancmt_sj",
+  "group": "지자체",
+  "what": "예: 김포 해병대 문화축제 운영 대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "연천군청",
+  "url": "https://www.yeoncheon.go.kr/www/selectGosiData.do?key=3393&not_ancmt_mgt_no=42102&not_ancmt_se_code=02",
+  "group": "지자체",
+  "what": "예: 2027 연천 구석기축제 대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "울진군청",
+  "url": "https://www.uljin.go.kr/index.uljin?ancmtMgtNo=36615&menuCd=DOM_000000103002007001&type=view",
+  "group": "지자체",
+  "what": "예: 2027 울진대게와 붉은대게 축제 행사대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "서울문화포털",
+  "url": "https://culture.seoul.go.kr/culture/bbs/B0000014/view.do?menuNo=200118&nttId=14045",
+  "group": "지자체",
+  "what": "예: 서울문화재단 사진 촬영 전문용역 공개모집",
+  "how": "코덱스 독립조사 (검색 결과만)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국마사회 전자조달",
+  "url": "https://ebid.kra.co.kr/main/home_N.do",
+  "group": "공기업·공공기관",
+  "what": "예: 렛츠런파크 서울 경주로마라톤 행사 대행 용역",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국해외인프라도시개발지원공사",
+  "url": "https://www.kindkorea.or.kr/pages/72?id=10942&menuMode=READ&q=",
+  "group": "공기업·공공기관",
+  "what": "예: 2026 KIND 홍보영상 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국한의약진흥원",
+  "url": "https://nikom.or.kr/nikom/board/view.do?board_idx=568232&manage_idx=108&menu_idx=26",
+  "group": "공기업·공공기관",
+  "what": "예: 지역사회 한의약 건강돌봄 홍보영상 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "시청자미디어재단",
+  "url": "https://kcmf.or.kr/KCMF/contents/KCMF020400.do?id=20260713163032079063&schBcid=bid&schM=view",
+  "group": "공기업·공공기관",
+  "what": "예: 장애인방송 인식개선 캠페인 영상 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국생명존중희망재단",
+  "url": "https://www.kfsp.or.kr/home/kor/board.do?act=detail&idx=5508&menuPos=73",
+  "group": "공기업·공공기관",
+  "what": "예: 청소년 고민나눔플랫폼 힐링톡톡 채널 영상 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "수원문화재단",
+  "url": "https://www.swcf.or.kr/?idx=65577&p=115&viewMode=view",
+  "group": "문화재단·진흥원",
+  "what": "예: 문화도시 조성사업 영상 및 사진촬영 용역",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "수성문화재단",
+  "url": "https://www.sscf.or.kr/pages/sub.htm?mode=view&mv_data=aWR4PTgyODkmc3RhcnRQYWdlPTIwJmxpc3RObz00OTAmdGFibGU9Y3NfYmJzX2RhdGEmbmF2X2NvZGU9bmV3MTYyODU5NDQyOSZjb2RlPWJpZCZzZWFyY2hfaXRlbT0mc2VhcmNoX29yZGVyPSZvcmRlcl9saXN0PSZsaXN0X3NjYWxlPSZ2aWV3X2xldmVsPSZ2aWV3X2NhdGU9JnZpZXdfY2F0ZTI9%7C%7C",
+  "group": "문화재단·진흥원",
+  "what": "예: 수성국제비엔날레 행사 통합 운영 대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "문경관광공사",
+  "url": "https://www.mgtpcr.or.kr/web/board.do?bbsIdx=2208902&menuIdx=411",
+  "group": "공기업·공공기관",
+  "what": "예: 문경오미자축제 기획 및 대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "제주관광공사",
+  "url": "https://ijto.or.kr/openinfo/Bd/view.php?bno=1343&btable=contract3&lcate=&p=1",
+  "group": "공기업·공공기관",
+  "what": "예: 가을시즌 러닝위크 이벤트 운영 대행. 계약정보 포함",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "광주관광공사",
+  "url": "https://www.gjto.or.kr/boardDownload.es?bid=0001&list_no=10117&mid=a10201010000&seq=1#page=1",
+  "group": "공기업·공공기관",
+  "what": "예: 2026 광주미식주간 운영 용역",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "광주여자대학교",
+  "url": "https://m.kwu.ac.kr/mod/board/view.do?DOC_NO=177944109527294&MID=KWU_B06010101&page=1",
+  "group": "대학·병원",
+  "what": "예: 대학 홍보영상 제작 업체 선정",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "이화여자대학교",
+  "url": "https://www.ewha.ac.kr/ewha/news/notice.do?articleNo=365653&mode=view",
+  "group": "대학·병원",
+  "what": "예: 2026 대학 홍보영상 제작 사업",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "단국대학교",
+  "url": "https://www.dankook.ac.kr/web/kor/bid?_dku_bbs_web_BbsPortlet_action=view_message&_dku_bbs_web_BbsPortlet_bbsMessageId=178054&p_p_id=dku_bbs_web_BbsPortlet&p_p_lifecycle=0&redirect=%2Fweb%2Fkor%2Fhome",
+  "group": "대학·병원",
+  "what": "예: 연구개발 성과 홍보물 및 방송 콘텐츠 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "경민대학교",
+  "url": "https://www.kyungmin.ac.kr/homepage/page.do?m=V&menu=138&no=2025-00783",
+  "group": "대학·병원",
+  "what": "예: 대학 홍보 전략수립 및 영상 콘텐츠 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "신한대학교",
+  "url": "https://sw.shinhan.ac.kr/bbs/kr/199/117972/artclView.do",
+  "group": "대학·병원",
+  "what": "예: K-브랜딩 홍보영상 제작 업체 선정",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "부산대학교",
+  "url": "https://www.pusan.ac.kr/kor/CMS/Board/Board.do?board_seq=1501448&mCode=MN095&mgr_seq=3&mode=view",
+  "group": "대학·병원",
+  "what": "예: 2025 대학 홍보영상 제작 입찰",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "국제대학교",
+  "url": "https://kookje.ac.kr/kor/index.php?idx=24786&mode=view&pCode=bidding",
+  "group": "대학·병원",
+  "what": "예: 디자인기획·인쇄홍보물·영상 제작 통합 발주",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국기술교육대학교",
+  "url": "https://www.koreatech.ac.kr/notice/view.es?board_id=29&mid=a10807020000&post_seq=2560&prefix_id=",
+  "group": "대학·병원",
+  "what": "예: 온라인평생교육원 및 STEP 홍보영상 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "중앙대학교",
+  "url": "https://www.cau.ac.kr/cms/FR_CON/BoardView.do?BBS_SEQ=2046&BOARD_CATEGORY_NO=&BOARD_SEQ=&CONTENTS_NO=&MENU_ID=1660&P_TAB_NO=&SITE_NO=&TAB_NO=",
+  "group": "대학·병원",
+  "what": "예: 2027 학부 졸업앨범 제작업체 선정",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "중부대학교",
+  "url": "https://www.joongbu.ac.kr/board.es?act=view&bid=0024&list_no=334514&mid=a10504030000&tag=",
+  "group": "대학·병원",
+  "what": "예: 중부대동제 대학축제 대행사 선정",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "상지대학교",
+  "url": "https://www.sangji.ac.kr/prog/bbsArticle/BBSMSTR_000000000688/view.do?bbsId=BBSMSTR_000000000688&nttId=B000000298299Fe9zI6o",
+  "group": "대학·병원",
+  "what": "예: 황지 도시재생 빛과 음악의 거리 축제 행사 대행",
+  "how": "코덱스 독립조사 (검색 결과만)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "가톨릭대학교 인천성모병원",
+  "url": "https://www.cmcism.or.kr/center/bidding_view?seq=257",
+  "group": "대학·병원",
+  "what": "예: 개원 70주년 홍보영상 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "가톨릭관동대학교 국제성모병원",
+  "url": "https://file.ish.or.kr/main/contents.do?a_num=12993323&b_num=8221&proc_type=view",
+  "group": "대학·병원",
+  "what": "예: 10주년 브랜드 홍보영상 제작",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "투찰코리아",
+  "url": "https://tuchalkorea.com/bids",
+  "group": "입찰 정보 모음",
+  "what": "예: 행사대행업 필터 제공. 별도 요금 안내 운영",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "입찰나라",
+  "url": "https://www.bidnara.com/bids/v/bid/4138485/2027년-환경시험검사기관-정도관리-추진계획-설명회-행사운영",
+  "group": "입찰 정보 모음",
+  "what": "예: 환경시험검사기관 설명회 행사 운영 용역",
+  "how": "코덱스 독립조사 (검색 결과만)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "웰콘 WELCON",
+  "url": "https://welcon.kocca.kr/en/info/business/1958230",
+  "group": "입찰 정보 모음",
+  "what": "예: 대한민국 콘텐츠대상 시상식 운영 위탁용역",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "전통문화포털",
+  "url": "https://www.kculture.or.kr/brd/board/1116/L/menu/1103?bbIdx=15439&brdType=R&searchField=&searchText=&thisPage=1",
+  "group": "입찰 정보 모음",
+  "what": "예: 대국민향유 전통축제 및 공연 운영 대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "월드비전",
+  "url": "https://www.worldvision.or.kr/informationCenter/newsDetail?contentsIdx=9528",
+  "group": "민간·비영리",
+  "what": "예: Global 6K 러닝대회 운영대행사 선정",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "청소년그루터기재단",
+  "url": "https://stump.or.kr/news/detail.do?seq=354",
+  "group": "민간·비영리",
+  "what": "예: 2026 하반기 영상 제작 업체 공개입찰",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "파라다이스복지재단",
+  "url": "https://www.paradise.or.kr/upload/news/2025년_파라다이스복지재단_영상_용역_제안요청서.pdf",
+  "group": "민간·비영리",
+  "what": "예: 2025 영상제작 용역 입찰",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국해양재단",
+  "url": "https://www.ocean.or.kr/brd/board/2219/L/menu/586?bbIdx=2829&brdCodeValue=&brdType=R&searchField=&searchText=&thisPage=1",
+  "group": "민간·비영리",
+  "what": "예: 온라인 공개강좌 영상 제작 및 홍보 용역 사전규격",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "서울신문사",
+  "url": "https://company.seoul.co.kr/sboard/view.php?board_id=notice&board_idx=57",
+  "group": "민간·비영리",
+  "what": "예: 2026 서울신문 마라톤대회 대행사 선정",
+  "how": "코덱스 독립조사 (검색 결과만)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국산업기술진흥협회",
+  "url": "https://www.koita.or.kr/board/commBoardNoticeView.do?no=67798",
+  "group": "민간·비영리",
+  "what": "예: 민관 R&D 혁신포럼 행사운영 대행",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "중소기업중앙회",
+  "url": "https://www.kbiz.or.kr/ko/contents/bbs/view.do?mnSeq=211&seq=162442",
+  "group": "민간·비영리",
+  "what": "예: 노란우산 가족사랑 동시·그림 대회 행사 대행",
+  "how": "코덱스 독립조사 (검색 결과만)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "위시켓",
+  "url": "https://project.wishket.com/project/157445/",
+  "group": "프리랜서·모집",
+  "what": "예: 핀테크 서비스 소개 모션그래픽 영상 제작. 모집 마감 사례",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "편집몬",
+  "url": "https://editmon.com/m/content/work_employ_list.html",
+  "group": "프리랜서·모집",
+  "what": "예: 릴스·쇼츠·유튜브 영상 편집 건별 외주",
+  "how": "코덱스 독립조사 (검색 결과만)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "미디어잡",
+  "url": "https://www.mediajob.co.kr/recruit/recruit.htm?cmd=view&rec_idx=327132",
+  "group": "프리랜서·모집",
+  "what": "예: 병원 마케팅 PD·촬영 프리랜서 모집",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "비디오콘",
+  "url": "https://www.videocon.io/contest/ing/detail/808",
+  "group": "프리랜서·모집",
+  "what": "예: 영상 제작자 참여형 콘테스트. 수상작 선정 방식",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국전시산업진흥회",
+  "url": "https://www.akei.or.kr/bbs/board.php?bo_table=bid_g2b&page=3&wr_id=1840",
+  "group": "행사·MICE",
+  "what": "예: 전시산업 관련 나라장터 공고 별도 게시판",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "충남테크노파크",
+  "url": "https://www.ctp.or.kr/community/biddetail.do?seq=2707588",
+  "group": "행사·MICE",
+  "what": "예: H2MEET 전시회 참가 전시부스 설치 전자견적",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "대한산업안전협회",
+  "url": "https://safety.or.kr/safety/bbs/BMSR00208/view.do?boardId=30786&menuNo=200083",
+  "group": "행사·MICE",
+  "what": "예: 국제안전보건전시회 홍보부스 제작·설치",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "한국전기기술인협회",
+  "url": "https://www.keea.or.kr/head/wno/getWNO01R02View.do?board_id=N05&bran_id=10&seq=330",
+  "group": "행사·MICE",
+  "what": "예: 엔릿 유럽 전시회 장치공사 용역 업체 모집",
+  "how": "코덱스 독립조사 (직접 열어 봄)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "대한체육회",
+  "url": "https://www.sports.or.kr/sports/bbs/BMSR00020/view.do?boardId=73045&menuNo=200026",
+  "group": "행사·MICE",
+  "what": "예: 테니스 스포츠클럽 디비전 챔피언십·페스티벌 행사대행",
+  "how": "코덱스 독립조사 (검색 결과만)",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "제물포구 고시공고",
+  "url": "https://www.jemulpo.go.kr/main/information/news/announce.jsp",
+  "group": "지자체",
+  "what": "고시공고(옛 중구 내륙+동구 통합)",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 1~8쪽(12/02~12/15) 확인, 대상 공고 없음. 옛 동구(icdonggu.go.kr)는 인증서 만료로 못 엶"
+ },
+ {
+  "name": "영종구 고시공고",
+  "url": "https://www.yeongjong.go.kr/main/pst/list.do?pst_id=mn_pub_ntc",
+  "group": "지자체",
+  "what": "고시공고",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 1쪽 확인, 대상 없음"
+ },
+ {
+  "name": "서해구(옛 서구) 고시공고",
+  "url": "https://www.seohae.go.kr/open_content/main/community/news/gosi.jsp",
+  "group": "지자체",
+  "what": "고시공고",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 1쪽만 확인(하루 수십 건이라 깊이 못 봄)"
+ },
+ {
+  "name": "검단구 고시공고",
+  "url": "https://www.geomdan.go.kr/main/community/news/gosi.jsp",
+  "group": "지자체",
+  "what": "고시공고",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 1~2쪽 확인, 대상 없음"
+ },
+ {
+  "name": "미추홀구 고시/공고",
+  "url": "https://www.michuhol.go.kr/main/board/list.do?board_code=board_13",
+  "group": "지자체",
+  "what": "고시공고(검색 가능: search=base64 JSON)",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 촬영·영상·행사·홍보·견적 키워드 검색으로 확인"
+ },
+ {
+  "name": "계양구 고시/공고",
+  "url": "https://www.gyeyang.go.kr/open_content/main/eminwon/announce/eminwonList.do?pgno=1",
+  "group": "지자체",
+  "what": "고시공고(입찰·견적 공고 다수)",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 1~5쪽(12/10~12/15) 확인"
+ },
+ {
+  "name": "옹진군 고시공고",
+  "url": "https://www.ongjin.go.kr/open_content/main/community/board/announce.jsp",
+  "group": "지자체",
+  "what": "고시공고",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 1쪽 확인, 대상 없음. 계약/입찰은 gyeyak.ongjin.go.kr로 연결(목록 안 보임)"
+ },
+ {
+  "name": "인천문화재단 재단소식",
+  "url": "https://www.ifac.or.kr/bbs/list.do?key=m2501152808232",
+  "group": "공기업·공공기관",
+  "what": "재단소식(입찰공고 분류 포함)",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "인천국제공항공사 공지사항",
+  "url": "https://www.airport.kr/co_ko/663/subview.do",
+  "group": "공기업·공공기관",
+  "what": "공지(입찰 질의답변 등)",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "인천도시공사 입찰공고",
+  "url": "https://www.ih.co.kr/main/customer/notification/procurement01.jsp",
+  "group": "공기업·공공기관",
+  "what": "입찰공고",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "인천경제자유구역청 고시공고",
+  "url": "https://www.ifez.go.kr/main/pst/list.do?pst_id=noti02",
+  "group": "공기업·공공기관",
+  "what": "고시공고",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "인천재능대학교 입찰정보",
+  "url": "https://jeiu.ac.kr/board/list.asp?BoardID=00003",
+  "group": "대학·병원",
+  "what": "입찰정보",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "경인여자대학교 입찰정보",
+  "url": "https://www.kiwu.ac.kr/ko/cms/FR_CON/index.do?MENU_ID=2230",
+  "group": "대학·병원",
+  "what": "입찰정보",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 게시물 0건"
+ },
+ {
+  "name": "가천대 길병원 입찰공고",
+  "url": "https://www.gilhospital.com/-152",
+  "group": "대학·병원",
+  "what": "입찰공고",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 1쪽 확인, 의료장비뿐"
+ },
+ {
+  "name": "인하대병원 입찰공고",
+  "url": "https://www.inha.com/page/about/bid",
+  "group": "대학·병원",
+  "what": "입찰공고",
+  "how": "기관 게시판 직접 열람",
+  "checked": "2026-12-15 · 1쪽 확인, 의료장비·공사뿐"
+ },
+ {
+  "name": "연수구 고시/공고",
+  "url": "https://www.yeonsu.go.kr/main/community/notify/gosi.asp",
+  "group": "지자체",
+  "what": "고시공고(입찰공고 포함). 목록은 iframe eminwon.yeonsu.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do(POST)",
+  "how": "playwright로 iframe 읽기, 1~10쪽(10/28~12/15) 확인",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "남동구 고시/공고",
+  "url": "https://www.namdong.go.kr/main/eminwon/eminwonAnnounceList.do",
+  "group": "지자체",
+  "what": "고시공고(입찰·견적 공고 포함), ?listsz=30&pgno=N 또는 keyfield=title&keyword=",
+  "how": "playwright 1~8쪽(30건/쪽) + 제목 키워드 검색",
+  "checked": "2026-12-15"
+ },
+ {
+  "name": "부평구 고시/공고/입법예고",
+  "url": "https://www.icbp.go.kr/main/eminwon/eminwonAnnounceList.do",
+  "group": "지자체",
+  "what": "고시공고(용역 전자입찰·소액수의 견적 공고 포함)",
+  "how": "playwright 1~8쪽(30건/쪽, 10/26~12/15) + 키워드 검색",
+  "checked": "2026-12-15"
+ }
+]
