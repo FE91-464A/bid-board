@@ -15,6 +15,8 @@ const link = (url, label, fallback) => /^https?:\/\//i.test(url)
   : `<span>${escapeHTML(fallback)}</span>`;
 
 let bids, meta, page, choice, sortKey, dir;
+window.boardOpenBids = () => (bids || []).filter(b=>!b.closed)
+  .map(b=>({cat:b.cat,title:b.title,conds:b.conds,docs:b.docs,href:detailURL(b)}));
 let authState = 'anon';
 const progressHint = () => authState==='pending'?'승인 대기':'로그인하면 보여요';
 const expanded = new Set();

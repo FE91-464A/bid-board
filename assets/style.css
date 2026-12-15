@@ -298,3 +298,44 @@ p {padding:0 20px; color:var(--muted)}
   .progress-task {grid-template-columns:minmax(0,1fr); padding:16px; font-size:13px}
   .progress-task :is(a,button),.progress-task.upcoming a {grid-area:auto}
 }
+
+/* 관리자 자격·서류 현황 */
+.qual-cards {display:grid; grid-template-columns:repeat(3,1fr); gap:20px}
+.qual-cards section,.qual-hint {padding:28px; background:var(--tint); border-radius:12px; color:var(--muted)}
+.qual-cards section {display:grid; align-content:start; gap:6px; font-size:13px}
+.qual-cards h2 {color:var(--fg)}
+.qual-cards strong {font-size:32px}
+.qual-next {color:var(--muted)}
+.qual-next b,.qual-links {color:var(--blue)}
+.qual-blocked {color:#b42318; font-weight:600}
+.qual-links summary:hover {text-decoration:underline}
+.qual-links ul {list-style:none; padding:0; margin:8px 0 0; max-height:240px; overflow:auto; font-weight:400}
+.qual-links li {padding:6px 0; border-top:1px solid var(--line)}
+.qual-table th:nth-child(1) {width:22%}
+.qual-table th:nth-child(2) {width:12%}
+.qual-table th:nth-child(3) {width:15%}
+.qual-table th:nth-child(4) {width:12%}
+.qual-table th:nth-child(5) {width:23%}
+#admin .qual-table td {height:54px; padding-block:10px}
+#admin .qual-table select {padding:4px 8px; font-size:13px; max-width:100%}
+.qual-table input {width:100%; padding:5px 0; border:0; border-radius:4px; color:var(--muted); font-size:13px}
+.qual-table input:is(:focus,:hover) {background:var(--bg)}
+.qual-table tr:has(.s2,.s4) input[data-field=next] {color:var(--blue)}
+.qual-table td:nth-child(3) {font-size:13px}
+.qual-table .frequency {color:var(--muted); font-size:13px}
+.frequency progress {appearance:none; border:none; height:8px; max-width:87px; background:none}
+.frequency progress::-webkit-progress-bar {background:none}
+.frequency progress::-webkit-progress-value {background:#94a3b8; border-radius:4px}
+.frequency progress::-moz-progress-bar {background:#94a3b8; border-radius:4px}
+@media(max-width:1050px) {
+  .qual-cards section {padding:18px}
+  .qual-cards strong {font-size:24px}
+  #admin .qual-table select {padding-inline:3px; font-size:12px}
+}
+@media(max-width:767px) {
+  .qual-cards {grid-template-columns:1fr; gap:10px}
+  #admin .qual-table td {height:auto; padding:0}
+  #admin .qual-table select {padding:6px 10px}
+  .qual-table input {flex:1; padding:7px; border:1px solid var(--line)}
+  .qual-links {flex:1}
+}
