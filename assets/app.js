@@ -383,6 +383,7 @@ function deadlineCell(b) {
     b.opening && '개찰 '+eventLabel(b.opening), !b.deadline && b.opening && '원문 확인 필요'];
   return '<b class="'+(b.deadline?'':'unconfirmed')+'">'+(b.deadline?'제출 ':'')+due(b)+'</b>'+
     '<small>'+notes.filter(Boolean).join(' · ')+'</small>'+
+    (/필참[^/]*지남/.test(b.deadline_text||'') ? tag('필참 설명회 지남','s4') : '')+
     (b.registration ? '<span class="registration" data-register-at="'+b.registerAt+'">'+
       (b.registerAt<Date.now()?tag('참가등록 마감 지남','s4'):'')+'</span>' : '')+
     (b.deadline ? '<div>'+dday(b)+(!b.time?' <small class="inline">시각 미확인</small>':'')+'</div>' : '');
