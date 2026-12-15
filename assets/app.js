@@ -389,13 +389,20 @@ function moneyNote(b) {
   if (/여행 제공/.test(b.amount)) return [b.amount.match(/\d+박\d+일/)?.[0],['승선','숙박','식비'].filter(v=>b.amount.includes(v)).join('·')].filter(Boolean).join(' ');
   return !b.link ? '원문 미확인' : unitTxt(b) || '—';
 }
+const photoRole = b => {
+  if (b.cat!=='사진') return '';
+  const t = b.title+' '+clean(b.work);
+  if (/졸업앨범/.test(t)) return '앨범 제작';
+  if (/소식지|매거진|저널|소셜|SNS|미디어센터|크리에이터|콘텐츠 제작/.test(b.title)) return '사진 일부';
+  return /사진/.test(b.title) ? '사진 주계약' : '사진 일부';
+};
 function row(b) {
   const open = expanded.has(b.index);
   const unit = unitTxt(b);
   const summary = clean(b.work)||b.task;
   return `<tr class="item ${b.closed || b.state==='패스'?'muted':''}" data-index="${b.index}">
     <td>${badge(b)}${b.pick?.rank?`<small>${esc(b.pick.rank)}순위</small>`:''}${page==='전체'?catTag(b):''}</td>
-    <td><button class="title" aria-expanded="${open}" aria-controls="detail-${b.index}">${bidTitle(b)}</button>
+    <td>${photoRole(b)?tag(photoRole(b),photoRole(b)==='사진 주계약'?'s1':'s0')+' ':''}<button class="title" aria-expanded="${open}" aria-controls="detail-${b.index}">${bidTitle(b)}</button>
     ${b.schedule?`<small class="schedule">${esc(b.schedule)}</small>`:''}
     ${summary===b.schedule?'':`<small title="${esc(b.task)}">${esc(summary)}</small>`}</td>
     <td>${esc(b.org)}<small>${esc(b.regionLabel)}</small></td>
