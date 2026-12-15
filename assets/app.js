@@ -83,20 +83,38 @@ function details(b) {
   ].map(([key,value]) => `<dt>${key}</dt><dd>${escapeHTML(clean(value) || '미확인')}</dd>`).join('');
 }
 
+function deadlineLabel(b) {
+  const date = b.deadline ? b.deadline.slice(5).replace('-', '/') + (b.time ? ' ' + b.time : ' · 시각 미확인') : b.deadline_text || '마감 미확인';
+  return escapeHTML(date) + (b.closed ? ' · 마감' : '');
+}
+
+function renderPriority() {
+  const queue = bids.filter(b => b.pick?.choice === '진행').sort((a,b) => a.pick.rank - b.pick.rank);
+  $('#queue').innerHTML = queue.map(b => `<li>
+    <span class="badge">${escapeHTML(b.pick.rank)}순위</span>
+    <b>${escapeHTML(b.title)}</b>
+    <span>마감 ${deadlineLabel(b)}</span>
+    <span>준비 ${escapeHTML(b.pick.step)}/5</span>
+    <span>다음 할 일 · ${escapeHTML(b.pick.next || '미정')}</span>
+  </li>`).join('') || '<li class="noPicks">아직 진행으로 정한 공고 없음</li>';
+}
+
 function row(b) {
   const open = expanded.has(b.index);
   const attrs = `aria-expanded="${open}" aria-controls="detail-${b.index}"`;
-  const date = b.deadline ? b.deadline.slice(5).replace('-', '/') + (b.time ? ' ' + b.time : ' · 시각 미확인') : b.deadline_text || '마감 미확인';
+  const pass = b.pick?.choice === '패스';
+  const badge = pass ? '<span class="badge">패스</span>' : b.pick
+    ? `<span class="badge">진행 ${escapeHTML(b.pick.rank)}순위</span>` : '';
   const state = b.closed ? '' : !b.time ? 'unknown' : b.deadline === today ? 'today' : '';
   const region = clean(b.region).replace(/^전국\(.*/, '전국');
   const source = clean(b.source).replace(/ 원문\(상세조회\)/, '') || '출처 미확인';
-  return `<tr class="item" data-index="${b.index}">
+  return `<tr class="item${pass ? ' passed' : ''}" data-index="${b.index}">
     <td class="category">${escapeHTML(b.cat)}</td>
-    <td><button class="title" ${attrs}>${escapeHTML(b.title)}</button>
+    <td><button class="title" ${attrs}>${badge}${escapeHTML(b.title)}</button>
       <span class="sub desktopTask" title="${escapeHTML(b.task)}">${escapeHTML(b.task)}</span></td>
     <td class="org">${escapeHTML(b.org)}${region ? `<span class="sub">${escapeHTML(region)}</span>` : ''}</td>
     <td class="money">${escapeHTML(b.display)}<span class="sub task">${escapeHTML(b.task)}</span></td>
-    <td class="due"><span class="date ${state}">${escapeHTML(date)}${b.closed ? ' · 마감' : ''}</span></td>
+    <td class="due"><span class="date ${state}">${deadlineLabel(b)}</span></td>
     <td class="actions"><button class="detailButton" ${attrs}>${open ? '접기' : '상세'}</button>
       <div class="origin"><span title="${escapeHTML(source)}">${escapeHTML(source)}</span>${link(b.link,'원문','원문 미확인')}</div></td>
   </tr><tr id="detail-${b.index}" class="detail" ${open ? '' : 'hidden'}><td colspan="6"><dl>${details(b)}</dl></td></tr>`;
@@ -108,19 +126,22 @@ function readURL() {
     if (input.type === 'checkbox') input.checked = params.getAll(input.name).includes(input.value);
     else input.value = params.get(input.name) || '';
   }
-  if (fields.amount.selectedIndex < 0) fields.amount.selectedIndex = 0;
+  for (const select of [fields.amount, fields.choice]) {
+    if (select.selectedIndex < 0) select.selectedIndex = 0;
+  }
   mode = ['today','unknown'].includes(params.get('mode')) ? params.get('mode') : 'open';
 }
 
 function render() {
   const params = new URLSearchParams(new FormData(form));
-  for (const name of ['q','amount']) if (!params.get(name)) params.delete(name);
+  for (const name of ['q','amount','choice']) if (!params.get(name)) params.delete(name);
   if (mode !== 'open') params.set('mode', mode);
   const url = new URL(location.href);
   url.search = params.toString();
   history.replaceState(null, '', url);
   const cats = params.getAll('cat');
   const amount = fields.amount.value;
+  const choice = fields.choice.value;
   const q = fields.q.value.trim().toLowerCase();
   const past = fields.past.checked;
   const soon = fields.soon.checked;
@@ -128,10 +149,12 @@ function render() {
   $('#catLabel').textContent = cats.length ? (cats.length === 1 ? cats[0] : '분야 ' + cats.length) : '분야 전체';
   $('#catLabel').classList.toggle('active', !!cats.length);
   fields.amount.classList.toggle('active', !!amount);
-  const n = cats.length + Number(soon) + Number(local) + Number(!!amount);
+  fields.choice.classList.toggle('active', !!choice);
+  const n = cats.length + Number(soon) + Number(local) + Number(!!amount) + Number(!!choice);
   $('#more').textContent = `필터(${n})`;
   $('#more').classList.toggle('active', n > 0);
   const matches = bids.filter(b => b.search.includes(q) && (!cats.length || cats.includes(b.cat)) &&
+    (!choice || choice === (b.pick?.choice ?? '미결정')) &&
     (!local || b.local) && (!amount || amount === b.band) &&
     (!soon || (!b.closed && b.deadline >= today && b.deadline <= soonEnd)));
   const lists = {
@@ -175,14 +198,31 @@ function sourceTables(data) {
   ).join('');
 }
 
+async function load(name) {
+  const response = await fetch(`./data/${name}.json`);
+  if (!response.ok) throw new Error(name);
+  return response.json();
+}
+
 async function start() {
-  const [data, sources, metadata] = await Promise.all(['bids','sources','meta'].map(async name => {
-    const response = await fetch(`./data/${name}.json`);
-    if (!response.ok) throw new Error(name);
-    return response.json();
-  }));
+  const [data, sources, metadata, decisions] = await Promise.all([
+    load('bids'), load('sources'), load('meta'), load('picks').catch(() => null)
+  ]);
   meta = metadata;
-  bids = data.map(prepare).sort((a,b) => a.end - b.end);
+  const picks = new Map();
+  if (Array.isArray(decisions?.picks)) {
+    for (const pick of decisions.picks) {
+      if (pick?.choice === '진행' || pick?.choice === '패스') picks.set(pick.id, pick);
+    }
+  }
+  bids = data.map((b,i) => ({...prepare(b,i), pick:picks.get(b.id)})).sort((a,b) =>
+    Number(a.pick?.choice === '패스') - Number(b.pick?.choice === '패스') || a.end - b.end);
+  renderPriority();
+  const updated = Date.parse(decisions?.updated);
+  if (Number.isFinite(updated)) {
+    $('#pickUpdated').textContent = '결정 갱신 ' + new Date(updated + 9 * 3600000).toISOString().slice(11,16);
+    $('#pickUpdated').hidden = false;
+  }
   $('#updated').textContent = '자료 갱신 ' + new Date(Date.parse(meta.updated) + 9 * 3600000)
     .toISOString().slice(0,16).replaceAll('-','.').replace('T',' ') + ' KST';
   $('#cats').innerHTML = Object.keys(meta.by_cat).map(cat =>
