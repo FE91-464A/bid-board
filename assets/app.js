@@ -180,6 +180,13 @@ const due = b => b.deadline ? md(b.deadline)+(b.time ? ' '+b.time : '') : '접�
 const detailURL = b => '#/'+b.cat+'?id='+encodeURIComponent(b.id)+(b.closed?'&past=on':'');
 const active = b => b.group === '진행 중';
 const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^(공고문 확인 필요|미확인.*|모름)$/,'');
+const man = n => Math.round(n/10000).toLocaleString('ko-KR')+'만';
+function unitFormula(b) {
+  const m = clean(b.unit).match(/=\s*(?:총액\s*)?([\d,]+)(?:원)?(?:\(([^)]*)\))?\s*÷\s*(?:수량\s*)?(?:연\s*)?([\d,.]+)\s*([^\s(]+)/);
+  if (!m) return '';
+  const vat = /포함/.test(m[2]||'') ? '(VAT 포함)' : /별도/.test(m[2]||'') ? '(VAT 별도)' : '';
+  return man(Number(m[1].replace(/,/g,'')))+vat+' ÷ '+m[3]+m[4];
+}
 function amount(b, withVat=true) {
   if (b.amountValue != null) {
     const vat = withVat && amountNote(b.amount).match(/VAT (?:별도|포함)$/)?.[0];
@@ -392,7 +399,7 @@ function row(b) {
     ${b.schedule?`<small class="schedule">${esc(b.schedule)}</small>`:''}
     ${summary===b.schedule?'':`<small title="${esc(b.task)}">${esc(summary)}</small>`}</td>
     <td>${esc(b.org)}<small>${esc(b.regionLabel)}</small></td>
-    <td class="money">${esc(amount(b,false))}<small>${esc(moneyNote(b))}</small>${unit && b.amountValue!=null?`<small>${esc(unit)}</small>`:''}</td>
+    <td class="money">${esc(amount(b,false))}<small>${esc(moneyNote(b))}</small>${unit && b.amountValue!=null?`<small>${esc(unit)}${unitFormula(b)?` = ${esc(unitFormula(b))}`:''}</small>`:''}</td>
     <td class="deadline">${deadlineCell(b)}</td>
     <td><small>${esc(clean(b.source).replace(/ 원문\(상세조회\)/,''))}</small>${link(b.link,'원문 열기','원문 미확인')}</td>
   </tr><tr class="detail" id="detail-${b.index}" ${open?'':'hidden'}><td colspan="6">${open?details(b):''}</td></tr>`;
