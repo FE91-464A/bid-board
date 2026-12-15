@@ -45,7 +45,7 @@ function price(raw) {
 function amountNote(raw) {
   const text = raw || '';
   const kind = text.includes('배정예산') ? '배정예산' :
-    text.match(/기초금액|추정가격|예산|용역금액/)?.[0] || (/추정\s*\d/.test(text) ? '추정가격' : '금액 성격 미확인');
+    text.match(/사업금액|기초금액|사업예산|추정금액|추정가격|예산|용역금액|사업비/)?.[0] || (/추정\s*\d/.test(text) ? '추정가격' : '금액 성격 미확인');
   const vat = text.match(/(?:VAT|부가(?:가치)?세)(?:·인지세)?(?: 등)?(?: 제반 사항)?[\s:：]*(포함\s*여부|포함|별도|제외)/i)?.[1];
   const g2b = text.match(/추정가격\s*([\d,]+)\s*원\s*\(부가세\s*:\s*([\d,]+)\s*원\)\s*\/\s*배정예산\s*([\d,]+)/);
   if (!vat && g2b) { const [a,b,c] = g2b.slice(1).map(n=>Number(n.replace(/,/g,''))); if (Math.abs(a+b-c)<=10) return '배정예산 · VAT 포함'; }
