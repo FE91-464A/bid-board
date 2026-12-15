@@ -33,8 +33,8 @@ const seen=()=>session.user?num(session.lastSeen):num(read('lastSeen'));
 const fresh=b=>!!seen()&&num(b.first_seen)>seen();
 const findBid=k=>bids.find(b=>b.id===k);
 const available=()=>bids.filter(b=>!b.closed);
-const insideWeek=b=>b.due&&!b.closed&&days(b.due.date)<=6-((new Date(today()).getUTCDay()+6)%7);
-const nextWeek=b=>b.due&&!b.closed&&days(b.due.date)>6-((new Date(today()).getUTCDay()+6)%7)&&days(b.due.date)<=13-((new Date(today()).getUTCDay()+6)%7);
+const insideWeek=b=>b.safe&&b.safe.at>=Date.now()&&days(b.safe.date)<=6-((new Date(today()).getUTCDay()+6)%7);
+const nextWeek=b=>b.safe&&b.safe.at>=Date.now()&&days(b.safe.date)>6-((new Date(today()).getUTCDay()+6)%7)&&days(b.safe.date)<=13-((new Date(today()).getUTCDay()+6)%7);
 const filteredKeys=['cat','region','due','amount','min','max','period','omit','result','org','source','fresh','star','shoot','gap','requires'];
 const query=obj=>new URLSearchParams(Object.entries(obj).filter(([,v])=>v!=null&&v!=='')).toString();
 function route(path='',obj={}){const q=query(obj);return '#/'+path+(q?'?'+q:'')}
@@ -64,7 +64,7 @@ function openSheet(name,body,submit,apply='저장',kind='form'){
   activeSheet=kind;handleForm=submit;
   sheet.className=kind;
   sheet.innerHTML=`<form><div class="sheetHead"><h2 id="sheetTitle">${esc(name)}</h2>${kind==='filters'?btn('선택 지우기','clearDraft','','chip'):''}${btn('×','close','','icon','aria-label="닫기"')}</div>
-    <div class="sheetBody">${body}</div><footer>${kind==='sort'?btn('해제','chooseSort','deadline|asc','text'):''}${submit?`<button class="primary" type="submit">${apply}</button>`:btn('닫기','close','','primary')}</footer></form>`;
+    <div class="sheetBody">${body}</div><footer>${kind==='sort'?btn('해제','chooseSort','deadline|asc','text'):''}${submit?`<button class="primary" type="submit">${apply}</button>`:btn('닫기','close','',kind==='menu'?'text':'primary')}</footer></form>`;
   if(!sheet.open)sheet.showModal();
 }
 sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
@@ -76,12 +76,17 @@ sheet.onsubmit=e=>{
 const roles={admin:'관리자',editor:'편집자',viewer:'열람자',pending:'승인 대기'};
 function account(){
   return session.user?`<div class="row"><strong>${esc(session.user.displayName||session.user.email)}</strong>${badge(roles[session.role]||'권한 확인 중')}${btn('로그아웃','logout')}</div>`:
-  `<p>로그인하면 내 자격으로 판정</p>${btn('Google 로그인','login','','primary')}`;
+  `${btn('Google 로그인','login','','primary')}`;
 }
-function themeOptions(){return `<div class="row">${['light','dark','system'].map((v,i)=>btn(['라이트','다크','시스템'][i],'theme',v,read('theme','system')===v?'chip active':'chip')).join('')}</div>`}
+const themes={light:'라이트',dark:'다크',system:'시스템'};
+let theme=read('theme','system');
+if(!Object.hasOwn(themes,theme))theme='system';
+function themeOptions(){
+  return '<div class="row">'+Object.entries(themes).map(([v,t])=>btn(t+(theme===v?' ✓':''),'theme',v,theme===v?'chip active':'chip',`aria-pressed="${theme===v}"`)).join('')+'</div>';
+}
 function nav(){
   const correction=bids.some(b=>b.change&&b.pick.choice==='진행'&&b.pick.ack!==b.change);
-  return [['','공고'],['progress','진행'+(correction?' •':'')],['qual','자격'],['sources','수집 상태'],['admin','관리'+(admin()?'':' 🔒')]].map(([k,t])=>
+  return [['','공고'],['progress','진행'+(correction?' •':'')],['qual','자격'],['sources','수집 상태'],['admin','관리'+(admin()?'':' <svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" aria-label="관리자 전용"><rect x="1" y="6" width="10" height="7" rx="1"/><path d="M3 6V4a3 3 0 0 1 6 0v2"/></svg>')]].map(([k,t])=>
     `<a class="${(k===''?(listing()||page==='bid'):k===page)?'current':''}" href="${route(k)}">${t}${k==='sources'?dot():''}</a>`).join('');
 }
 function dot(){if(meta.failed_count==null&&!meta.failed?.length)return '<span class="dot warn">● 수집 확인</span>';const n=meta.failed?.length||0;return `<span class="dot ${n?'warn':'ok'}" title="수집 실패 ${n}곳">● ${n?'실패 '+n+'곳':'정상'}</span>`}
@@ -89,16 +94,19 @@ function header(){
   const dark=document.documentElement.dataset.theme==='dark';
   bar.innerHTML=`<div class="shell"><a href="#/" class="brand">공고 보드</a><a class="phone" href="#/sources">${dot()}</a><nav>${nav()}</nav>
     <form class="search" role="search"><input type="search" aria-label="공고 검색" placeholder="공고명·발주처 검색  /" value="${esc(params.q)}"><button aria-label="검색"><i class="lens"></i></button></form>
+    ${session.user?'':btn('로그인','login','','phone text phoneLogin')}
     ${btn('<i class="lens"></i>','search','','icon phone','aria-label="검색"')}
-    ${btn(dark?'☀':'☾','toggleTheme','','icon','aria-label="테마 전환" title="테마 전환 · 길게 눌러 시스템 설정"')}
+    ${btn(dark?'☾':'☀','toggleTheme',theme,'icon',`aria-label="테마 전환 · 현재 ${themes[theme]}" title="${themes[theme]} · 길게 눌러 테마 선택"`)}
     ${btn('☰','menu','','icon phone','aria-label="메뉴"')}
     ${btn(session.user?esc(session.user.displayName||roles[session.role]||'계정'):'로그인',session.user?'menu':'login','','desktop user')}
   </div>`;
   bar.querySelector('form').onsubmit=e=>{e.preventDefault();search(bar.querySelector('input').value)};
 }
-function setTheme(v){
-  keep('theme',v);document.documentElement.dataset.theme=v==='system'?(system.matches?'dark':'light'):v;
-  header();if(activeSheet==='menu')menu();
+function setTheme(v,persist=true){
+  theme=v;
+  if(persist)keep('theme',v);
+  document.documentElement.dataset.theme=v==='system'?(system.matches?'dark':'light'):v;
+  header();if(sheet.open&&activeSheet==='menu')menu();
 }
 function menu(){
   openSheet('메뉴',`<nav>${nav()}</nav><h3>화면 테마</h3>${themeOptions()}<h3>계정</h3>${account()}${authorized()?`<p><a href="#/progress?mine=1">내 담당 ${bids.filter(myBid).length}건 ›</a></p>`:''}`,null,'','menu');
@@ -106,21 +114,23 @@ function menu(){
 function search(q){go(route(listing()?page:'',{...(listing()?params:{}),q:q.trim()}))}
 const sortNames={result:'판정',cat:'분야',title:'공고명',org:'발주처',region:'지역',amount:'금액',unit:'건당 단가',deadline:'마감',source:'출처',first:'새 공고'};
 function sortLabel(k){return k==='result'&&!session.profile?'요구 조건':sortNames[k]}
-const fieldsForSort=b=>({result:b.check?['진행 가능','확인 필요','불가'].indexOf(b.check.result):b.req.map(r=>r.key).join(),cat:b.cat,title:b.title,org:normalize(b.org),region:regionText(b),amount:b.cost,unit:b.rate,deadline:b.due?.at,source:b.source,first:num(b.first_seen)});
+const fieldsForSort=b=>({result:b.check?['진행 가능','확인 필요','불가'].indexOf(b.check.result):keysOf(b).join(),cat:b.cat,title:b.title,org:normalize(b.org),region:regionText(b),amount:b.cost,unit:b.rate,deadline:b.safe?.at,source:b.source,first:num(b.first_seen)});
 const compare=(a,b)=>typeof a==='number'&&typeof b==='number'?a-b:String(a??'').localeCompare(String(b??''),'ko',{numeric:true});
-const missing=(b,k)=>k==='unit'?b.rate==null:k==='org'?!b.org:k==='region'?regionText(b)==='미확인':k==='source'?!b.source:k==='result'?!b.req.length:k==='amount'?b.cost==null:k==='deadline'?!b.due:false;
+const missing=(b,k)=>k==='unit'?b.rate==null:k==='org'?!b.org:k==='region'?regionText(b)==='미확인':k==='source'?!b.source:k==='result'?!b.req.length:k==='amount'?b.cost==null:k==='deadline'?!b.safe:false;
 // Board location follows G. Eligibility still uses the original restrictions.
 const regionText=b=>regions.find(r=>b.region.includes(r))||regions.find(r=>b.org.includes(r))||(/전국/.test(b.region)?'전국':'미확인');
 const category=b=>b.cat==='행사기획'?'행사':b.cat;
 const currentSort=p=>[Object.hasOwn(sortNames,p.sort)?p.sort:'deadline',p.dir==='desc'?'desc':'asc'];
 const gaps=b=>b.check?.result==='진행 가능'?0:b.check?.gapCount||-1;
 const omitTypes={'직접생산':/^직접생산/,'업종코드':/^업종/,'법인':/^법인/};
-const keysOf=b=>unique(b.req.map(r=>r.key));
+const generic=k=>['기타','업종_기타','기타 업종'].includes(k);
+const specificFirst=(a,b)=>Number(generic(a))-Number(generic(b));
+const keysOf=b=>unique(b.req.map(r=>r.key)).sort(specificFirst);
 const matchQuery=(b,q)=>!q||[b.title,b.org,b.work,b.bid_no,b.source,b.conds,...b.req.map(x=>label(x.key)+' '+x.detail)].some(t=>normalize(t).includes(normalize(q)));
 function matches(b,p){
   if(!matchQuery(b,p.q)||p.org&&normalize(b.org)!==normalize(p.org)||p.source&&p.source!==b.source)return false;
   if(p.cat&&!values(p,'cat').includes(category(b))||p.region&&!values(p,'region').includes(regionText(b)))return false;
-  if(p.due&&!( {열림:!b.closed,오늘:days(b.deadline)===0&&!b.closed,'이번 주':insideWeek(b),'다음 주':nextWeek(b),'7일 이내':!b.closed&&days(b.deadline)<=6,마감됨:b.closed,미확인:!b.due})[p.due])return false;
+  if(p.due&&!( {열림:!b.closed,오늘:b.safe?.at>=Date.now()&&days(b.safe.date)===0,'이번 주':insideWeek(b),'다음 주':nextWeek(b),'7일 이내':b.safe?.at>=Date.now()&&days(b.safe.date)<=6,마감됨:b.closed,미확인:!b.safe})[p.due])return false;
   if(p.period){const age=-days(b.day||day(num(b.first_seen)));if(age<0||age>=Number(p.period))return false;}
   if(p.min&&(b.cost==null||b.cost<Number(p.min)*10000)||p.max&&(b.cost==null||b.cost>Number(p.max)*10000))return false;
   if(p.amount&&!( {미확인:b.cost==null,'1천만 미만':b.cost!=null&&b.cost<1e7,'1천만~5천만':b.cost>=1e7&&b.cost<5e7,'5천만~2억':b.cost>=5e7&&b.cost<2e8,'2억 이상':b.cost>=2e8})[p.amount])return false;
@@ -155,8 +165,8 @@ function selectSort(k,d){
 }
 function sortUI(){
   const [k,d]=currentSort(params);
-  const options=[['deadline','asc'],['deadline','desc'],['amount','desc'],['amount','asc'],['org','asc'],['title','asc']];
-  if(!options.some(([key,dir])=>key===k&&dir===d))options.push([k,d]);
+  const options=['deadline','amount','unit','org','title','cat','region','result','source','first']
+    .flatMap(key=>[[key,natural(key)],[key,opposite(natural(key))]]);
   openSheet('정렬',`<small>누르면 바로 바뀜 · 값 미확인 공고는 항상 맨 뒤</small><div class="sortList">${options.map(([key,dir],i)=>{
     const on=k===key&&d===dir;
     return btn(sortText(key,dir)+(i?'':' · 기본')+(on?' ✓':''),'chooseSort',key+'|'+dir,'text',`aria-pressed="${on}"`);
@@ -256,19 +266,31 @@ function filters(){
 
 const sourceName=b=>b.source?.replace(/ 원문\(상세조회\)/,'').replace(/ R\d+BK\d+$/,'')||'출처 확인';
 function original(b,t='원문 열기 ↗',cl=''){
-  return link(b.link,t,cl)||link(sources.find(s=>s.name.includes(sourceName(b)))?.url,'출처에서 찾기 ↗',cl)||'<span class="muted">원문 주소 미수집</span>';
+  const source=sourceName(b),fallback=sources.find(s=>s.name.includes(source))?.url;
+  return link(b.link,t,cl)||link(fallback,source+'에서 찾기 ↗',cl)||`<span class="muted">${esc(source)} · 원문 주소 미수집</span>`;
 }
 
-const hint=b=>[b.amount.match(/사업금액|기초금액|추정가격|추정금액|사업\s*예산|용역금액|건당|건별/)?.[0],/포함 여부/.test(b.amount)?'VAT 확인':/포함/.test(b.amount)?'VAT 포함':/별도|제외/.test(b.amount)?'VAT 별도':''].filter(Boolean).join(' · ');
+function vat(b){
+  const t=b.amount.split('/')[0];
+  if(/포함 여부/.test(t))return 'VAT 확인 필요';
+  if(/(?:부가(?:가치)?세|VAT)(?:\s*(?:등\s*)?|·인지세 등 제반 사항 )포함/i.test(t))return 'VAT 포함';
+  if(/(?:부가(?:가치)?세|VAT)\s*(?:별도|제외|미포함|:\s*\d)/i.test(t))return 'VAT 별도';
+  return '';
+}
+const hint=b=>[b.amount.match(/사업금액|기초금액|추정가격|추정금액|사업\s*예산|용역금액|건당|건별/)?.[0],vat(b)].filter(Boolean).join(' · ');
 const amountText=b=>/[~·↑]/.test(b.amount)&&b.amount.length<30?b.amount.split('(')[0]:money(b.cost);
 function amount(b){
   return b.cost==null?`<small>${esc(/미공개|협의|현금 보수 없음/.test(b.amount)?b.amount.split(' —')[0]:'첨부 확인 필요')}</small>${original(b,'금액 확인 ↗')}`:
     `<strong title="${esc(b.amount)}">${esc(amountText(b))}</strong><small>${esc(hint(b))}</small>`;
 }
-function due(b){
-  if(!b.due)return b.deadline_text==='상시'?'상시 접수':'첨부 확인 필요 · '+original(b,'기한 확인 ↗');
-  const d=days(b.due.date);
-  return `<b class="${!b.closed&&d<=2?'urgent':''}">${b.closed?'마감됨':'D-'+d} ${b.due.clock}</b><small>${b.due.date.slice(5).replace('-','/')}${b.conflict?' · 날짜 충돌':!b.due.clock?' · 시각 확인':''}</small>`;
+const shortDate=e=>e.date.slice(5).replace('-','/');
+function due(b,full=false){
+  const e=b.safe;
+  if(!e)return b.deadline_text==='상시'?'상시 접수':'첨부 확인 필요 · '+original(b,'기한 확인 ↗');
+  const d=days(e.date),passed=e.at<Date.now();
+  const kind=full?e.kind:/등록/.test(e.kind)?'등록':e.kind.split('(')[0];
+  const what=full||e.date!==b.due?.date||e.clock!==b.due?.clock?' '+esc(kind):'';
+  return `<b class="${!passed&&d<=2?'urgent':''}">${b.closed?'마감됨':passed?'기한 경과':'D-'+d} ${e.clock}</b><small>${shortDate(e)}${what}${b.conflict?' · 날짜 충돌':!e.clock?' · 시각 확인':''}</small>`;
 }
 function flags(b){
   return (fresh(b)&&params.sort!=='first'?badge('NEW','accent'):'')+(b.change?badge(b.notice_change||'변경','warn'):'')+(b.duplicate?badge('중복 가능','warn'):'');
@@ -277,28 +299,28 @@ function eligibility(b,phone=false){
   const c=b.check;
   if(!b.req.length&&!b.pick.override)return (c?badge('확인 필요','warn'):'')+badge('요구 조건 정리 중');
   if(!c){
-    const keys=keysOf(b),max=phone?2:2;
+    const keys=keysOf(b),max=Math.min(2,keys.filter(k=>!generic(k)).length||1);
     return keys.slice(0,max).map(k=>badge(label(k))).join(' ')+(keys.length>max?`<small>+${keys.length-max}</small>`:'');
   }
-  return badge(c.result+(b.pick.override?' · 보정':''),tone(c.result))+(c.result!=='진행 가능'?c.pending.slice(0,phone?1:2).map(k=>`<a class="reason" href="${esc(qualURL(k))}">${esc(label(k))}</a>`).join(' ')+(c.pending.length>(phone?1:2)?`<small>+${c.pending.length-(phone?1:2)}</small>`:''):'');
+  return badge(c.result+(b.pick.override?' · 보정':''),tone(c.result))+(c.result!=='진행 가능'?[...c.pending].sort(specificFirst).slice(0,phone?1:2).map(k=>`<a class="reason" href="${esc(qualURL(k))}">${esc(label(k))}</a>`).join(' ')+(c.pending.length>(phone?1:2)?`<small>+${c.pending.length-(phone?1:2)}</small>`:''):'');
 }
 const star=b=>write()?btn(b.pick.star?'★ 찜':'☆ 찜','star',b.id,'text star'):'';
 function listRow(b,phone){
   const target=esc(detailURL(b)),cl=b.closed?'past':'',name=`<a class="bidTitle" href="${target}">${esc(b.title)}</a>`;
   if(phone)return `<article class="bidCard ${cl}" data-href="${target}">
     <div class="row tiny">${eligibility(b,true)}${esc(category(b))} ${flags(b)}</div>${name}
-    <div class="sub">${esc(b.org)} · ${esc(regionText(b))}</div>
+    <div class="sub">${esc(b.org)} · ${esc(regionText(b))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</div>
     <div class="spread"><div class="money">${amount(b)}${b.rate!=null?`<small>${esc(b.unit.split('=')[0])}</small>`:''}</div><div class="due">${due(b)}${star(b)}</div></div></article>`;
   return `<tr class="${cl}" data-href="${target}">
     <td><div class="row tiny">${eligibility(b)}</div></td><td>${esc(category(b))}</td>
     <td>${flags(b)} ${name}<small class="clip" title="${esc(b.work)}">${esc(b.work)}</small></td>
-    <td>${esc(b.org)} ${btn('⊕','org',b.org,'text','aria-label="이 발주처로 필터"')}</td>
+    <td>${esc(b.org)} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</td>
     <td>${esc(regionText(b))}</td><td class="money">${amount(b)}</td>
-    <td title="${esc(b.unit)}">${b.rate!=null?esc(b.unit.split('=')[0]):b.cat==='행사기획'?'—':original(b,'산식 확인 ↗')}</td>
+    <td title="${esc(b.unit)}">${b.rate!=null?esc(b.unit.split('=')[0]):'<span class="muted formula">산식 확인</span>'}</td>
     <td class="due">${due(b)}</td><td>${original(b,sourceName(b)+' ↗')}${star(b)}</td></tr>`;
 }
-function sortedHead(key,sort,dir){
-  return `<th aria-sort="${key===sort?(dir==='desc'?'descending':'ascending'):'none'}">${btn(sortLabel(key)+(key===sort?(dir==='desc'?' ▼':' ▲'):' ↕'),'sortBy',key,'text')}</th>`;
+function sortedHead(key,sort,dir,text=sortLabel(key),act='sortBy'){
+  return `<th aria-sort="${key===sort?(dir==='desc'?'descending':'ascending'):'none'}">${btn(text+(key===sort?(dir==='desc'?' ▼':' ▲'):' ↕'),act,key,'text')}</th>`;
 }
 function board(){
   const p=applied(),[sort,dir]=currentSort(p),phone=media.matches;
@@ -307,20 +329,25 @@ function board(){
   const active=pairs(p);
   const items=[
     ['전체',bids.length,route('',withoutFilters(p)),!page&&!active.length],
-    ['오늘 마감',n(b=>!b.closed&&days(b.deadline)===0),route(page,{...p,due:'오늘'}),p.due==='오늘'],
+    ['오늘 마감',n(b=>b.safe?.at>=Date.now()&&days(b.safe.date)===0),route(page,{...p,due:'오늘'}),p.due==='오늘'],
     ['이번 주',n(insideWeek),route(page,{...p,due:'이번 주'}),p.due==='이번 주']
   ];
   if(seen())items.push(['새 공고',n(fresh),route(page,{...p,fresh:1}),p.fresh]);
   if(session.user&&session.profile)items.push(['진행 가능',n(b=>b.check.result==='진행 가능'),route(page,{...p,result:'진행 가능'}),p.result==='진행 가능']);
   for(const [k,t] of Object.entries(cats))items.push([t,bids.filter(b=>category(b)===t).length,route(k,{...p,cat:''}),values(p,'cat').includes(t)]);
   items.push(['마감됨',n(b=>b.closed),route(page,{...p,due:'마감됨'}),p.due==='마감됨']);
+  if(phone){
+    const order=['전체','사진','영상','행사','오늘 마감','이번 주','마감됨'];
+    const index=t=>order.includes(t)?order.indexOf(t):order.length;
+    items.sort(([a],[b])=>index(a)-index(b));
+  }
   const overview=items.map(([t,num,u,on])=>`<a class="chip ${on?'active':''}" href="${esc(u)}">${t} <b>${num}</b></a>`).join('');
-  const login=!session.user?btn('로그인하면 내 자격으로 판정','login','','text'):!authorized()?(session.role==='pending'?'승인 대기 · 관리자에게 권한 요청':'권한 확인 중…'):!session.profile?'회사 자격 공유 대기':btn('내 담당 '+bids.filter(myBid).length+'건','mine','','text');
+  const login=!session.user?'':!authorized()?(session.role==='pending'?'승인 대기 · 관리자에게 권한 요청':'권한 확인 중…'):!session.profile?'회사 자격 공유 대기':btn('내 담당 '+bids.filter(myBid).length+'건','mine','','text');
   const welcome=!read('intro')&&firstVisit?`<span>사진·영상·행사 · 신청은 원문에서</span>${btn('×','intro','','text','aria-label="안내 닫기"')}`:'';
   const pin=read('pin');
-  const controls=`<div class="overview strip">${overview}<span class="total">금액 합계 <b>${money(scoped.reduce((v,b)=>v+(b.cost||0),0))}</b></span>${btn(seen()?'여기까지 확인':'첫 확인 기록','seen','','chip')}</div>
+  const controls=`<div class="overview strip">${overview}<span class="total">금액 합계 <b>${money(scoped.reduce((v,b)=>v+(b.cost||0),0))}</b></span>${btn(seen()?'여기까지 봤음 갱신':'여기까지 봤음','seen','','chip')}</div>
     ${filterSummary(p)}
-    <div class="intro strip">${p.q?btn('검색 '+esc(p.q)+' ✕','clearQuery','','chip active'):''}${login}${welcome} ${btn(pin===here()?'고정 해제':'조합 고정','pin','','text')}${pin&&pin!==here()&&pin.startsWith('#/')?`<a href="${esc(pin)}">저장한 조합</a>`:''}
+    <div class="intro strip">${p.q?btn('검색 '+esc(p.q)+' ✕','clearQuery','','chip active'):''}${login}${welcome} ${btn(pin===here()?'저장 해제':'이 조건 저장','pin','','text')}${pin&&pin!==here()&&pin.startsWith('#/')?`<a href="${esc(pin)}">저장한 조건</a>`:''}
     ${btn(p.density?'기본 간격':'여유 간격','density','','text desktop')} <span>최근 수집 ${esc(meta.checked_at||meta.collect_date||meta.updated)}</span></div>`;
   if(!visible.length){
     const hidden=bids.filter(b=>matchQuery(b,p.q)).length;
@@ -340,30 +367,76 @@ function statsFor(key){
   const gained=list.filter(b=>b.check&&b.check.result!=='진행 가능'&&!b.pick.override&&judge(b.req,hypothetical).result==='진행 가능');
   return {list,gained};
 }
+const cleanText=value=>String(value??'').replace(/&lt;(\/?[a-z][^&]*?)&gt;/gi,'<$1>')
+  .replace(/<\/?(?:br|p|div|li|tr|hr)\b[^>]*>/gi,'\n').replace(/<\/?[a-z][^>]*>/gi,'')
+  .replace(/&nbsp;/gi,' ').replace(/\n{2,}/g,'\n').trim();
+const citation=value=>esc(cleanText(value));
+function generalLaw(r){
+  const t=cleanText(r.detail||r.quote).replace(/\s|[「」]/g,'');
+  return r.key==='기타'&&!/등록|증명|제출|확인서|실적|예외|보증|이행각서|양도|양여|대리운영/.test(t)&&
+    /부정당업자|조세포탈|청렴계약|(?:판로지원법|판로지원에관한법률)제8조의2|(?:국가|지방)계약법(?:시행령|시행규칙)?제\d+조|법(?:률)?(?:시행령|시행규칙)?제\d+조(?:의\d+)?$/.test(t);
+}
 function checkBlock(b){
-  const c=b.check;
-  const heading=c&&b.req.length?`${esc(c.result)} · 미달 ${c.failed.length} · 확인 필요 ${c.unsure.length} · 충족 ${c.checks.filter(x=>!x.score).length}`:c?'확인 필요':'참가 요구 조건';
+  const c=b.check,groups=new Map();
+  for(const r of c?.checks||b.req){
+    const quote=cleanText(r.quote),key=quote||r;
+    if(!groups.has(key))groups.set(key,{quote,rows:[]});
+    groups.get(key).rows.push(r);
+  }
+  const main=[],laws=[];
+  for(const {quote,rows} of groups.values()){
+    const keys=unique(rows.map(r=>r.key)).sort(specificFirst);
+    const tags=keys.map(k=>{
+      const r=rows.filter(x=>x.key===k).sort((a,b)=>b.score-a.score)[0];
+      const state=c?['✓','?','✕'][r.score]+' '+esc(label(k))+' · '+esc(r.current):esc(label(k));
+      const gain=c&&r.score?' · 갖추면 +'+statsFor(k).gained.length+'곳':'';
+      return `<a class="badge ${c?'mark'+r.score:'accent'}" href="${esc(qualURL(k))}">${state}${gain} ›</a>`;
+    }).join('');
+    const details=unique(rows.map(r=>cleanText(r.detail))).filter(t=>t!==quote);
+    (rows.every(generalLaw)?laws:main).push(`<div class="requirement"><div class="row tiny">${tags}</div>
+      ${details.map(t=>'<div>'+esc(t)+'</div>').join('')}${quote?'<blockquote>“'+esc(quote)+'”</blockquote>':''}</div>`);
+  }
   return `<section class="verdict ${c?tone(c.result):'neutral'}">
-    <div class="spread"><h2>${heading}</h2>${write()&&c?btn('판정 보정','override',b.id,'text'):''}</div>
+    <div class="spread"><h2>참가 요구 조건</h2>${write()&&c?btn('판정 보정','override',b.id,'text'):''}</div>
+    ${!session.user?btn('로그인하면 회사 자격과 대조해 ✓/✕로 보여 줍니다','login','','text compareLogin'):!c?'<small>회사 프로필 공유 대기 · 관리자에게 요청하세요.</small>':`<b>${esc(c.result)} · 미달 ${c.failed.length} · 확인 필요 ${c.unsure.length} · 충족 ${c.checks.filter(x=>!x.score).length}</b>`}
     ${c&&b.pick.override?`<p>자동 판정 ${esc(c.automatic)} · 보정 근거 ${esc(b.pick.override.note)}</p>`:''}
     ${!b.req.length?'<p>요구 조건 정리 중</p>':''}
-    ${(c?.checks||b.req).map(r=>`<div class="requirement"><div class="spread">
-      ${c?`<a class="mark${r.score}" href="${esc(qualURL(r.key))}">${['✓','?','✕'][r.score]} ${esc(label(r.key))} · ${esc(r.current)}</a>`:badge(label(r.key))}
-      ${c&&r.score?`<a href="${esc(qualURL(r.key))}">갖추면 +${statsFor(r.key).gained.length}곳 ›</a>`:''}</div>
-      <div>${esc(r.detail)}</div><blockquote>“${esc(r.quote)}”</blockquote></div>`).join('')}
-    ${!session.user?btn('로그인하면 내 자격으로 판정','login','','text'):!c?'<small>회사 프로필 공유 대기 · 관리자에게 요청하세요.</small>':'<small>회사 자격 기준 · 세부 품목과 실적은 원문에서 확인하세요.</small>'}</section>`;
+    ${main.join('')}${laws.length?`<details><summary>일반 법령 제한 ${laws.length}건 보기</summary>${laws.join('')}</details>`:''}
+    ${line('지역',citation(b.region)||original(b,'지역 제한 확인 ↗'))}
+    ${b.conds?`<details><summary>참가 조건 원문 보기</summary><blockquote>${citation(b.conds)}</blockquote></details>`:''}</section>`;
 }
-function fileList(b,only=false){
-  const list=only?b.left:b.files;
-  return list.map(f=>`<div class="doc"><div>${esc(f.name)}<small>${esc(f.owner||'담당 미지정')}</small></div>
-    ${write()&&!f.auto?btn(esc(f.state)+' ▾','file',b.id+'|'+f.key,'chip '+(f.state==='완료'?'ok':'')):badge(f.state,f.auto||f.state==='완료'?'ok':'')}</div>`).join('')||
+function fileList(b,only=false,list=only?b.left:b.files){
+  return list.map(f=>`<div class="doc"><div>${citation(f.name)}${authorized()?'<small>'+esc(f.owner||'담당 미지정')+'</small>':''}</div>
+    ${!authorized()?'':write()&&!f.auto?btn(esc(f.state)+' ▾','file',b.id+'|'+f.key,'chip '+(f.state==='완료'?'ok':'')):badge(f.state,f.auto||f.state==='완료'?'ok':'')}</div>`).join('')||
     (b.files.length?'준비할 서류가 없습니다.':'서류 목록 미수집 · '+original(b,'첨부 확인 ↗'));
 }
 function timeline(b){
-  const fmt=e=>e?e.date+' '+(e.clock||'시각 확인'):'기한 확인 필요';
-  return (b.conflict||b.otherDate?`<p class="urgent">날짜 충돌 · 안전 기한 ${fmt(b.safe)} ${esc(b.otherDate)}</p>`:'')+
-    `<ol class="timeline">${b.events.map(e=>`<li><b>${fmt(e)}</b> ${esc(e.kind)}${e===b.safe?' · 안전 기한':''}</li>`).join('')}</ol><blockquote>${esc(b.deadline_text)||'일정 미수집'}</blockquote>${original(b,'일정 원문 ↗')}`+
-    (b.schedule_evidence?.length?`<details><summary>첨부 조항과 인용 · ${b.schedule_evidence.length}건</summary>${b.schedule_evidence.map(e=>`<p><b>${esc(e.what)}</b> · ${esc(e.when)}</p><blockquote>${esc(e.quote)}</blockquote>`).join('')}</details>`:'');
+  const slots=new Map();
+  for(const e of [...b.events,b.due].filter(Boolean).sort((a,b)=>a.at-b.at)){
+    const key=e.date+e.clock;
+    if(!slots.has(key))slots.set(key,{...e,kinds:[],files:[]});
+    const slot=slots.get(key);
+    slot.kinds=unique([...slot.kinds,...(e.tasks||[e.kind])]);
+    slot.first ||= e===b.safe;
+  }
+  const groups=[...slots.values()],unknown=[];
+  const submissions=groups.filter(g=>g.kinds.some(k=>/제출|서류|제안서|입찰서|가격입찰|견적/.test(k)));
+  for(const f of b.files){
+    const type=/실적증명/.test(f.name)?/실적.*(?:증명|도착)/:/가격|견적/.test(f.name)?/가격|견적/:/제안서|발표자료|USB/.test(f.name)?/제안서/:/참가신청|위임장|인감|사업자등록/.test(f.name)?/참가서류|참가신청|입찰서류/:null;
+    const matches=type?groups.filter(g=>g.kinds.some(k=>type.test(k))):[];
+    const slot=matches.length===1?matches[0]:!matches.length&&submissions.length===1&&!b.conflict?submissions[0]:null;
+    (slot?slot.files:unknown).push(f);
+  }
+  const docs=list=>list.length?`<details><summary>제출물 ${list.length}개 · ${list.slice(0,2).map(f=>citation(f.name)).join(', ')}${list.length>2?' 외':''}</summary>${fileList(b,false,list)}</details>`:'';
+  return (b.conflict?'<p class="urgent">날짜 충돌 · 이른 기한 기준으로 표시합니다. 원문을 확인하세요.</p>':'')+
+    `<ol class="timeline">${groups.map(g=>{
+      const names=g.kinds.filter(k=>g.kinds.length===1||!['제출','등록','제안서'].includes(k)||!g.kinds.some(x=>x!==k&&x.includes(k)));
+      return `<li><b>${g.date} ${g.clock||'시각 확인'}</b>${esc(names.join(' · '))}${g.first?badge('첫 필수 기한','accent'):''}${docs(g.files)}</li>`;
+    }).join('')}</ol>`+
+    (unknown.length?'<h3>제출 기한 대조 필요</h3>'+docs(unknown):'')+
+    (!b.files.length?fileList(b):'')+
+    `<blockquote>${citation(b.deadline_text)||'일정 미수집'}</blockquote>`+
+    (b.schedule_evidence?.length?`<details><summary>첨부 조항과 인용 · ${b.schedule_evidence.length}건</summary>${b.schedule_evidence.map(e=>`<p><b>${citation(e.what)}</b> · ${citation(e.when)}</p><blockquote>${citation(e.quote)}</blockquote>`).join('')}</details>`:'');
 }
 function remaining(b){
   const e=b.safe;
@@ -383,37 +456,41 @@ function bidDetail(b){
   const seq=related?(view.params.assume?related.gained:related.list):view.page==='progress'?progressRows(view.params):listFor(view.page,view.params);
   const i=seq.findIndex(x=>x.id===b.id);
   const next=(n,t)=>i>=0&&seq[i+n]?`<a href="${esc(detailURL(seq[i+n],from))}">${t}</a>`:`<span class="muted">${t}</span>`;
-  const s=submission(b.deadline_text),p=b.pick,stage=stages.indexOf(b.stage);
-  const method=s.yes.join(' · ')||'원문 확인 필요';
-  const summary=[['금액',amount(b)],['건당 단가',b.rate!=null?esc(b.unit.split('=')[0]):original(b,'산식 확인 ↗')],['가장 이른 필수 기한',b.safe?`<b class="${days(b.safe.date)<=2?'urgent':''}">${b.safe.date.slice(5)} ${b.safe.clock}</b><small>${esc(b.safe.kind)} · ${days(b.safe.date)<0?'경과':'D-'+days(b.safe.date)}</small>`:original(b,'기한 확인 ↗')],['진행 단계',authorized()?esc(b.stage):'로그인 필요']];
+  const s=submission(cleanText(b.deadline_text)),p=b.pick;
+  const extra=(b.schedule_evidence||[]).filter(e=>/제안서|입찰서|서류|견적서/.test(e.what)&&!/선택|해당|참고|공동수급|적격조합/.test(e.what));
+  const methods=unique([...s.yes,...extra.flatMap(e=>submission(e.what+' '+cleanText(e.quote)).yes)])
+    .filter((v,i,all)=>!s.no.includes(v)&&!(v==='전자'&&all.includes('전자입찰')));
+  const method=methods.join(' · ')||'원문 확인 필요';
+  const summary=panel('판단 요약',`
+    <div class="decisionFacts"><div class="money"><small>금액</small>${amount(b)}${vat(b)&&b.cost!=null?'':'<small>VAT 확인 필요</small>'}</div>
+    <div class="due"><small>가장 이른 필수 기한</small>${due(b,true)}</div></div>
+    ${line('제출 방법',esc(method)+(s.no.length?'<small>'+esc(s.no.join('·'))+' 불가</small>':''))}
+    ${authorized()?line('남은 서류',b.files.length?b.left.length+'개 / 전체 '+b.files.length+'개':'목록 확인 필요')+line('진행 단계',esc(b.stage)):''}
+    ${b.check?badge(b.check.result,tone(b.check.result)):''}
+    ${original(b,'원문 열기 ↗','button primary')}
+    <div class="row">${write()?btn('진행 단계 ▾','stage',b.id):''}${b.safe?btn('캘린더 추가','calendar',b.id,'text'):''}${star(b)}${editLine(p)}</div>
+    ${authorized()&&b.safe?'<small id="clock">'+remaining(b)+'</small>':''}`,'decision');
   return `<div class="detail"><div class="spread pager">${back()}<div class="row">${next(-1,'‹ 이전')} ${next(1,'다음 ›')}</div></div>
-    <div class="heading"><h1>${esc(b.title)}</h1><p>${esc([b.org,b.tags.join('·'),sourceName(b)].join(' · '))} ${btn('이 발주처 공고','org',b.org,'text')}</p></div>
-    ${stage>=2&&stage<=6?panel('제출 전 확인',`<b>남은 서류 ${b.files.length?b.left.length+'개':'확인 필요'} · ${esc(method)} · <span id="clock">${remaining(b)}</span></b><p>${esc(b.left.map(f=>f.name).join(', '))}</p>`,'action'):''}
+    <div class="heading"><h1>${esc(b.title)}</h1><p>${esc([b.org,b.tags.join('·'),sourceName(b)].join(' · '))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</p></div>
+    <div class="detailGrid">${summary}<div class="detailBody">
+    ${panel('일정·제출물',timeline(b))}
     ${checkBlock(b)}
-    <div class="summary">${summary.map(([t,v])=>`<div><small>${t}</small><div>${v}</div></div>`).join('')}</div>
-    <div class="row actions">${original(b,'원문 열기 ↗','button primary')}${write()?btn('진행 단계 ▾','stage',b.id):''}${b.safe?btn('캘린더 추가','calendar',b.id):''}${star(b)}${editLine(p)}</div>
-    <div class="two"><div>
-    ${panel('일정',timeline(b))}
-    ${panel('참가 조건',line('지역',esc(b.region)||original(b,'지역 제한 확인 ↗'))+line('조건',esc(b.conds)||original(b,'공고문 확인 ↗')))}
-    ${panel('작업 내용',`<p>${esc(b.work)||'과업지시서 확인 필요'}</p>${line('금액',esc(b.amount))}${line('산식',esc(b.unit)||original(b,'첨부 확인 ↗'))}`)}
-    </div><div>
-    ${panel('서류 체크리스트',fileList(b))}
-    ${panel('제출 방법',line('허용',esc(method))+line('금지',esc(s.no.join(' · '))||'금지 문구 미확인')+line('장소',esc(s.place)+(s.place?btn('주소 복사','copy',s.place,'text'):''))+line('접수 시간',esc(s.hours))+line('제외 시간',esc(s.except)||'별도 표기 미확인')+line('도착 기준',esc(s.arrival))+line('지참물',original(b,'원문 확인 ↗'))+`<blockquote>${esc(b.deadline_text)}</blockquote>`)}
+    ${panel('작업 내용',`<p>${esc(b.work)||'과업지시서 확인 필요'}</p>${line('금액',esc(b.amount))}${line('건당 단가·산식',citation(b.unit)||original(b,'첨부 확인 ↗'))}`)}
+    ${panel('제출 방법',line('허용',esc(method))+line('금지',esc(s.no.join(' · '))||'금지 문구 미확인')+line('장소',esc(s.place)+(s.place?btn('주소 복사','copy',s.place,'text'):''))+line('접수 시간',esc(s.hours))+line('제외 시간',esc(s.except)||'별도 표기 미확인')+line('도착 기준',esc(s.arrival))+line('지참물',original(b,'원문 확인 ↗')))}
     ${authorized()?panel('진행 기록',line('담당',esc(p.owner||'미지정'))+line('단계',esc(b.stage))+(b.stage==='패스'&&write()?line('패스 이유',esc(p.pass_reason||'미입력')):'')+line('접수 증빙',esc(p.receipt||'미입력'))+line('결과',esc(p.result||'미입력'))+line('낙찰가',p.winPrice?Number(p.winPrice).toLocaleString()+'원':'미입력')+(write()?btn('기록 편집','stage',b.id):'')+(b.closed?link('https://www.g2b.go.kr/','나라장터 개찰결과 조회 ↗'):'')+editLine(p)):''}
-    </div></div>
     ${panel('출처·정정 이력',`<p>${esc(b.bid_no)} · 확인 등급 ${esc(b.grade||'미기재')} · 최초 수집 ${esc(b.first_seen?.slice(0,10))}</p>
       ${b.refs.map(r=>link(r.link,r.source+' ↗')||esc(r.source)).join(' · ')} ${flags(b)}
       ${b.related?`<a href="${esc(route('bid/'+enc(b.related),{from}))}">연관 공고 ›</a>`:''}
       ${(b.changes||[]).map(x=>line(esc(fieldName(x.key,b)),esc(describe(x.before))+' → '+esc(describe(x.after))+' · '+esc(x.at.slice(0,10)))).join('')}
       ${b.change&&write()?(p.ack===b.change?'변경 확인 완료':btn('변경 확인함','ack',b.id)):''}`)}
-    ${authorized()?panel('변경 이력',historyUI(b)):''}</div>`;
+    ${authorized()?panel('변경 이력',historyUI(b)):''}</div></div></div>`;
 }
 
 function gate(name){
   return title(name)+panel('접근 권한',!session.user?account():session.role==='pending'?'관리자 승인 대기 · 관리자에게 역할을 요청하세요.':!session.role?'권한 확인 중…':'이 페이지는 관리자만 이용할 수 있습니다.');
 }
 const progressRows=p=>bids.filter(b=>(b.pick.choice==='진행'||b.stage==='패스'||b.pick.star)&&(!p.mine||myBid(b))&&(!p.left||b.left.length)&&(!p.stage||p.stage===b.stage)&&(!p.week||insideWeek(b)))
-  .sort((a,b)=>{const val=b=>({title:b.title,owner:b.pick.owner,stage:stages.indexOf(b.stage),left:b.left.length,due:b.due?.at||Infinity,rank:+b.pick.rank||Infinity})[p.order||'rank'];return compare(val(a),val(b))*(p.direction==='desc'?-1:1)});
+  .sort((a,b)=>{const val=b=>({title:b.title,owner:b.pick.owner,stage:stages.indexOf(b.stage),left:b.left.length,due:b.safe?.at||Infinity,rank:+b.pick.rank||Infinity})[p.order||'rank'];return compare(val(a),val(b))*(p.direction==='desc'?-1:1)});
 function progress(){
   if(!authorized())return gate('진행');
   const all=progressRows({}),list=progressRows(params),table=params.view==='table';
@@ -425,7 +502,7 @@ function progress(){
   if(!list.length)return controls+info('해당하는 공고가 없습니다. <a href="#/">공고 목록 ›</a>');
   const edit=b=>write()?btn(esc(b.stage)+' ▾','stage',b.id,'chip'):badge(b.stage);
   const task=b=>`<a class="bidTitle" href="${esc(detailURL(b))}">${esc(b.title)}</a> ${b.change&&b.pick.ack!==b.change?badge('정정 확인','warn'):''}${editLine(b.pick)}`;
-  if(table)return controls+`<div class="tableWrap"><table class="responsive"><thead><tr>${Object.entries({rank:'순위',title:'공고명',stage:'단계',owner:'담당',left:'미완료 서류',due:'마감'}).map(([k,t])=>`<th>${btn(t+' ↕','order',k,'text')}</th>`).join('')}</tr></thead><tbody>${list.map(b=>`<tr><td>${esc(b.pick.rank||'—')}</td><td>${task(b)}</td><td>${edit(b)}</td><td>${esc(b.pick.owner||'담당 미지정')}</td><td>${b.files.length?b.left.length+'개':'목록 확인'}${params.left?fileList(b,true):''}</td><td>${due(b)}</td></tr>`).join('')}</tbody></table></div>`;
+  if(table)return controls+`<div class="tableWrap"><table class="responsive"><thead><tr>${Object.entries({rank:'순위',title:'공고명',stage:'단계',owner:'담당',left:'미완료 서류',due:'마감'}).map(([k,t])=>sortedHead(k,params.order||'rank',params.direction,t,'order')).join('')}</tr></thead><tbody>${list.map(b=>`<tr><td>${esc(b.pick.rank||'—')}</td><td>${task(b)}</td><td>${edit(b)}</td><td>${esc(b.pick.owner||'담당 미지정')}</td><td>${b.files.length?b.left.length+'개':'목록 확인'}${params.left?fileList(b,true):''}</td><td>${due(b)}</td></tr>`).join('')}</tbody></table></div>`;
   return controls+`<div class="kanban">${group.filter(k=>!params.stage||params.stage===k).map(k=>`<section data-drop="${k}"><h2>${k} · ${list.filter(b=>b.stage===k).length}</h2>${list.filter(b=>b.stage===k).map(b=>`<article class="panel" draggable="${!!write()}" data-drag="${esc(b.id)}">${task(b)}<p>${esc(b.pick.owner||'담당 미지정')} · ${b.files.length?'미완료 '+b.left.length+'개':'서류 확인 필요'}</p>${params.left?fileList(b,true):''}<div class="spread">${edit(b)}<div>${due(b)}</div></div></article>`).join('')}</section>`).join('')}</div>`;
 }
 const profileRow=k=>session.profile?.rows?.find(r=>profileKey(r)===k)||{};
@@ -455,7 +532,7 @@ function qualifications(){
       `<a class="chart publicQual" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b><div class="track"><i style="width:${count*100/n}%"></i></div><span>${count} / ${n}곳</span><b>상세 ›</b></a>`
     ).join('');
     return title('자격·서류','열린 공고 '+n+'곳 중 조건별 요구 건수')+
-      (session.user?'':`<div class="row actions">로그인하면 회사 자격과 비교해 낼 수 있는 곳을 보여 줍니다 ${btn('로그인','login','','primary')}</div>`)+
+      (session.user?'':`<div class="row actions">로그인하면 내 자격으로 판정 ${btn('로그인','login','','primary')}</div>`)+
       panel('조건별 요구 빈도',chart||info('표시할 요구 조건이 없습니다.'));
   }
   const stats=allKeys().map(key=>({key,...statsFor(key)})).sort((a,b)=>b.list.length-a.list.length);
@@ -470,17 +547,24 @@ function qualifications(){
 function sourcesPage(){
   const failures=meta.failed||[],p=params;
   const groups=unique(sources.map(s=>s.group));
-  const rows=sources.filter(s=>!p.group||s.group===p.group).sort((a,b)=>compare(a[p.order||'name'],b[p.order||'name'])*(p.direction==='desc'?-1:1));
+  const columns={name:'출처',group:'분류',what:'수집 내용',checked:'마지막 확인'};
+  const order=p.order||'name',direction=p.direction||'asc';
+  // checked is historical. Only the latest run counts describe current coverage.
+  const failed=meta.failed_count??failures.length;
+  const unrecorded=meta.success_count==null?sources.length:Math.max(0,sources.length-meta.success_count-failed);
+  const sortSelect=`<select class="phone" id="sourceOrder" aria-label="출처 정렬">${Object.entries(columns).map(([k,t])=>['asc','desc'].map(d=>`<option value="${k}|${d}" ${order===k&&direction===d?'selected':''}>${t} ${d==='asc'?'▲ 오름차순':'▼ 내림차순'}</option>`).join('')).join('')}</select>`;
+  const value=s=>order==='checked'?s.checked?.replace(/^(\d{1,2})\/(\d{1,2})$/,(_,m,d)=>(meta.collect_date||today()).slice(0,4)+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0')):s[order];
+  const rows=sources.filter(s=>!p.group||s.group===p.group).sort((a,b)=>compare(value(a),value(b))*(p.direction==='desc'?-1:1));
   const requests=[...session.picks].filter(([k])=>k.startsWith('sourceRequest_'));
-  return title('수집 상태',`등록 ${sources.length}곳 · 최근 성공 ${meta.success_count??'미확인'}곳 · 실패 ${failures.length}곳 · ${esc(meta.checked_at||meta.collect_date)}`)+
-    panel('수집 실패 '+failures.length+'곳',failures.map(s=>`<div class="failure"><b>${esc(s.name)}</b>${link(s.url,s.url_label||'원문 열기 ↗')}<small>마지막 성공 ${esc(s.last_ok||'기록 없음')}</small></div>`).join('')||'수집 실패 없음')+
+  return title('수집 상태',`등록 ${sources.length}곳 · 최근 성공 ${meta.success_count??'미확인'}곳 · 실패 ${failed}곳 · 확인 기록 없음 ${unrecorded}곳 · ${esc(meta.checked_at||meta.collect_date)}<small>이번 수집 결과 기준입니다. 마지막 확인 날짜는 이전 기록일 수 있습니다.</small>`)+
+    panel('수집 실패 '+failures.length+'곳',failures.map(s=>`<div class="failure"><b>${esc(s.name)}</b>${link(s.url,s.url_label||'원문 열기 ↗')}<small>마지막 성공 ${esc(s.last_ok||'기록 없음')}</small><span class="failureReason">${citation(s.reason||s.error||s.failure_reason||'실패 사유 기록 없음 · 원문 링크로 직접 확인')}</span></div>`).join('')||'수집 실패 없음')+
     (write()?panel('출처 요청',btn('+ 출처 요청','request')+requests.map(([k,r])=>`<div class="line">${link(r.url,r.name)} ${admin()?btn(esc(r.state),'request',k):badge(r.state)} ${esc(r.reason)}</div>`).join('')):'')+
-    `<div class="spread actions"><h2>전체 출처 · ${rows.length}곳</h2><select id="group" aria-label="분류"><option value="">모든 분류</option>${options(groups,p.group)}</select></div>
-    <div class="tableWrap"><table class="responsive sources"><thead><tr>${Object.entries({name:'출처',group:'분류',what:'수집 내용',checked:'마지막 확인'}).map(([k,v])=>`<th>${btn(v+' ↕','order',k,'text')}</th>`).join('')}</tr></thead><tbody>
-    ${rows.map(s=>`<tr><td>${link(s.url,s.name+' ↗')||esc(s.name)}</td><td>${esc(s.group)}</td><td>${esc(s.what)}</td><td>${esc(s.checked||'기록 없음')}</td></tr>`).join('')}</tbody></table></div>`;
+    `<div class="spread actions sourceTools"><h2>전체 출처 · ${rows.length}곳</h2><select id="group" aria-label="분류"><option value="">모든 분류</option>${options(groups,p.group)}</select>${sortSelect}</div>
+    <div class="tableWrap"><table class="responsive sources"><thead><tr>${Object.entries(columns).map(([k,v])=>sortedHead(k,order,direction,v,'order')).join('')}</tr></thead><tbody>
+    ${rows.map(s=>`<tr><td>${link(s.url,s.name+' ↗')||esc(s.name)}</td><td>${esc(s.group)}</td><td>${esc(s.what)}</td><td><span class="phone">마지막 확인&nbsp;</span>${esc(s.checked||'기록 없음')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function management(){
-  if(!admin())return gate('관리');
+  if(!admin())return title('관리')+panel('접근 권한','<p>사용자·권한 관리는 관리자만 쓸 수 있어요</p>'+(!session.user?account():''));
   return title('사용자·권한','초대할 이메일과 역할을 사전 등록하면 해당 Google 계정으로 로그인할 때 적용됩니다.')+
     panel('사전 등록',session.inviteReady?btn('편집자·열람자 초대','invite')+session.invites.map(x=>`<div class="line">${esc(x.email)} ${roles[x.role]} ${btn('등록 취소','cancelInvite',x.id)}</div>`).join(''):'사전 등록 권한이 필요합니다. 규칙 적용 후 사용할 수 있습니다.')+
     panel('사용자 '+session.people.length+'명',session.people.map(x=>`<div class="person"><div><b>${esc(x.name)}</b><small>${esc(x.email)} · 가입 ${x.createdAt?day(num(x.createdAt)):'기록 없음'}</small></div>${badge(roles[x.role])}${x.id!==session.user.uid?btn('역할 변경·회수','role',x.id):'내 계정'}</div>`).join(''));
@@ -580,7 +664,7 @@ function action(act,v){
     case 'view':change({view:v});break;
     case 'toggle':change({[v]:params[v]?'':'1'});break;
     case 'group':change({stage:v==='전체'?'':v});break;
-    case 'order':change({order:v,direction:params.order===v&&params.direction!=='desc'?'desc':'asc'});break;
+    case 'order':change({order:v,direction:(params.order||(page==='sources'?'name':'rank'))===v&&params.direction!=='desc'?'desc':'asc'});break;
     case 'dismiss':alertBox('');break;
     case 'retry':{const cb=noticeAction;alertBox('');cb?.();break}
     case 'toast':$('#toast').hidden=true;toastAction?.();toastAction=null;break;
@@ -597,7 +681,7 @@ function action(act,v){
     case 'own':sheet.querySelector('[name=owner]').value=session.user.displayName||session.user.email;break;
     case 'file':{
       const f=b.files.find(x=>x.key===key);
-      openSheet('서류 확인',`<p>${esc(f.name)}</p>`+select('상태','state',['미착수','준비중','완료','해당없음'],f.state)+field('담당자','owner',f.owner)+btn('내가 담당','own','','text'),x=>{
+      openSheet('서류 확인',`<p>${citation(f.name)}</p>`+select('상태','state',['미착수','준비중','완료','해당없음'],f.state)+field('담당자','owner',f.owner)+btn('내가 담당','own','','text'),x=>{
         const patch={};
         if(x.state!==f.state)patch[key]=x.state;
         if(x.owner!==f.owner)patch['who_'+key]=x.owner;
@@ -646,7 +730,9 @@ function action(act,v){
 }
 function render(){
   if(!loaded)return;
+  const previousId=id;
   ({page,id,params}=parse(here()));
+  const expanded=page==='bid'&&id===previousId?[...main.querySelectorAll('.detail details')].map(el=>el.open):[];
   bids=data.map(b=>decorate(b,session));
   const b=page==='bid'?findBid(id):null;
   const active=document.activeElement===bar.querySelector('input'),text=bar.querySelector('input')?.value;
@@ -654,9 +740,13 @@ function render(){
   if(active){const input=bar.querySelector('input');input.value=text;input.focus({preventScroll:true})}
   main.className=listing()?'listing':'';
   main.innerHTML=listing()?board():b?bidDetail(b):page==='progress'?progress():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
+  if(expanded.length)main.querySelectorAll('.detail details').forEach((el,i)=>{el.open=!!expanded[i]});
   if(listing())fitConditions();
   document.title=(b?.title||main.querySelector('h1')?.textContent||cats[page]||'전체 공고')+' · 공고 보드';
 }
+window.addEventListener('storage',e=>{
+  if(e.key==='board.theme'||e.key===null)setTheme(Object.hasOwn(themes,e.newValue)?e.newValue:'system',false);
+});
 let longPress=false,pressTimer,drag;
 document.addEventListener('pointerdown',e=>{
   if(e.target.closest('[data-act=toggleTheme]')){
@@ -672,7 +762,8 @@ document.addEventListener('click',e=>{
   const row=e.target.closest('[data-href]');
   if(row&&!target&&!getSelection().toString())go(row.dataset.href);
 });
-document.addEventListener('change',e=>{if(e.target.id==='group')change({group:e.target.value})});
+document.addEventListener('change',e=>{if(e.target.id==='group')change({group:e.target.value});
+  if(e.target.id==='sourceOrder'){const [order,direction]=e.target.value.split('|');change({order,direction})}});
 document.addEventListener('keydown',e=>{
   if(e.key==='/'&&!sheet.open&&!e.target.matches('input,select,textarea')){
     e.preventDefault();if(media.matches)action('search','');else bar.querySelector('input').focus();
@@ -696,7 +787,7 @@ window.addEventListener('hashchange',()=>{
   scrollTo(0,lastScroll.get(origin)||0);
 });
 media.onchange=()=>render();
-system.onchange=()=>{if(read('theme','system')==='system')setTheme('system')};
+system.onchange=()=>{if(theme==='system')setTheme('system',false)};
 setInterval(()=>{
   const el=$('#clock');if(el)el.textContent=remaining(findBid(id));
   if(!sheet.open&&!document.activeElement.matches('input,select')&&!document.hidden)render();

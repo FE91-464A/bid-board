@@ -89,16 +89,18 @@ export function schedule(b){
   const evidence=[];
   for(const item of b.schedule_evidence||[]){
     if(/선택|참고|해당|공동수급|평가|개찰|납부대상|산정근거|적격조합/.test(item.what))continue;
-    if(!/등록|제출|설명회|서류|제안서|참가신청|도착/.test(item.what))continue;
+    if(!/등록|제출|설명회|서류|제안서|참가신청|도착|필참|전자입찰서/.test(item.what))continue;
     const stamp=item.when.match(/^(\d{1,2})\/(\d{1,2})\s*(?:(\d{1,2}):(\d\d)|시각 미기재)/);
     if(!stamp)continue;
     const [,mo,d,h,min]=stamp,year=+base.slice(0,4),delta=+mo-Number(base.slice(5,7));
     const date=[year+(delta>6?-1:delta< -6?1:0),pad(mo),pad(d)].join('-');
     const clock=h?pad(h)+':'+min:'';
     const at=Date.parse(date+'T'+(clock||'23:59')+':00+09:00');
-    if(Number.isFinite(at)&&!events.some(x=>x.date===date&&(x.clock===clock||(!clock&&x.kind==='등록')))){
-      evidence.push({kind:item.what,date,clock,at});
-    }
+    if(!Number.isFinite(at))continue;
+    const slot=[...events,...evidence].find(x=>x.date===date&&(x.clock===clock||(!clock&&x.kind==='등록'&&/등록/.test(item.what))));
+    if(slot){
+      slot.tasks=unique([...(slot.tasks||[slot.kind]),item.what]);
+    }else evidence.push({kind:item.what,date,clock,at});
   }
   if(b.otherDate&&/^\d{4}-\d{2}-\d{2}$/.test(b.otherDate))evidence.push({kind:'다른 출처',date:b.otherDate,clock:'',at:Date.parse(b.otherDate+'T23:59:00+09:00')});
   events.sort((a,b)=>a.at-b.at);
@@ -109,6 +111,10 @@ export function schedule(b){
     (b.deadline?{date:b.deadline,kind:'제출',clock:'',at:Date.parse(b.deadline+'T23:59:59+09:00')}:null);
   const complete=e=>e.clock||![...mandatory,...evidence].some(other=>other.date===e.date&&other.clock);
   const safe=[...mandatory.filter(complete),...evidence,due].filter(Boolean).sort((a,b)=>a.at-b.at)[0];
+  for(const event of events){
+    if(event.kind==='등록'&&event.tasks?.length)event.kind=event.tasks.find(t=>t!=='등록'&&/등록/.test(t))||event.kind;
+    if(event.kind==='제출'&&event.tasks?.length)event.kind=event.tasks.find(t=>t!=='제출'&&/서류|제출|제안서|입찰서/.test(t))||event.kind;
+  }
   events.push(...evidence);events.sort((a,b)=>a.at-b.at);
   return {events,conflict,safe,due,closed:!!due&&due.at<Date.now()};
 }

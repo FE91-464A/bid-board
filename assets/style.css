@@ -292,3 +292,56 @@ footer .primary{flex:1;min-height:42px}
 /* 12/16 01:20 팀장: 폰 첫 카드 y<=160 — 조건 없을 때 건수를 버튼 줄로, 안내 줄은 메뉴로(검색 칩만 남김) */
 .toolbar .count{margin-left:auto;font-size:15px;color:var(--ink);align-self:center}
 @media(max-width:780px){.intro:not(:has(.chip.active)){display:none}.intro>*:not(.chip.active){display:none}}
+
+/* v5.1 */
+.formula,.phoneLogin{white-space:nowrap}
+.formula{font-size:clamp(10px,1.12vw,12px)}
+.board th .text{line-height:1.4}
+.detailGrid,.detailBody,.decisionFacts>*{min-width:0}
+.decisionFacts{display:grid;grid-template-columns:1fr 1.1fr;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.decisionFacts strong,.decisionFacts b{font-size:18px;margin-top:4px}
+.decision .line{padding:8px 0}
+.decision .primary{width:100%;margin:10px 0;min-height:42px}
+.decision .row{justify-content:space-between;font-size:13px}
+.detail .verdict{margin-bottom:14px;grid-template-columns:minmax(0,1fr)}
+.requirement{border-top:1px solid var(--line);padding-top:12px;gap:8px}
+.requirement .badge{padding:5px 8px}
+.requirement .mark0{background:var(--ok-bg)}
+.requirement .mark1{background:var(--warn-bg)}
+.requirement .mark2{background:var(--no-bg)}
+.compareLogin{justify-self:start;font-size:12px;text-align:left}
+.timeline li{padding-bottom:12px}
+.timeline .badge{margin-left:6px}
+.timeline details,.timeline+blockquote,.verdict details .requirement{margin-top:8px}
+.timeline summary{font-size:13px}
+.failureReason{flex-basis:100%;color:var(--sub);font-size:13px}
+.sourceTools{flex-wrap:wrap}
+.sourceTools select{width:auto;margin:0}
+@media(min-width:1100px){
+  .detailGrid{display:grid;grid-template-columns:minmax(0,1fr) 366px;gap:22px;align-items:start}
+  .decision{grid-column:2;grid-row:1;position:sticky;top:80px;max-height:calc(100dvh - 96px);overflow:auto}
+  .detailBody{grid-column:1;grid-row:1}
+}
+@media(max-width:780px){
+  .phoneLogin{font-size:13px;min-height:40px;flex:none}
+  .listing .overview a{padding-inline:9px}
+  .bidCard .due{max-width:48%}
+  .decisionFacts strong,.decisionFacts b{font-size:16px}
+  .sourceTools h2{flex-basis:100%}
+  .sourceTools select{flex:1;padding-inline:6px;font-size:13px}
+  .sources thead{display:none}
+  .tableWrap:has(.sources){border:0;background:transparent}
+  .sources tbody{display:grid;gap:10px}
+  .sources tbody tr{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
+  .sources td:nth-child(2),.sources td:last-child{color:var(--sub);font-size:12px}
+}
+@media(max-width:355px){
+  .shell{padding-inline:8px;gap:2px}
+  .shell .icon{width:32px}
+  .shell .brand{font-size:15px}
+  .shell .dot{padding-inline:4px;font-size:10px}
+  .listing .overview{gap:5px}
+  .listing .overview a{padding-inline:7px}
+}
+.menu footer .text{flex:1;min-height:42px}
+[data-act="org"]{white-space:nowrap}
