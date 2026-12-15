@@ -261,7 +261,7 @@ function renderHome(open) {
         ${list.slice(0,3).map(b=>`<a href="${detailURL(b)}" class="recent">${bidTitle(b)}<small>${esc(amount(b))} · ${md(b.deadline)}</small></a>`).join('')}
         <a class="more" href="#/${cat}">${cat} 전체 보기 →</a></section>`;
     }).join('')}</div>
-    <div class="panel collection"><b>수집 상태</b>${esc(collection())}${failedNote()?`<span class="fail-note">${esc(failedNote())}</span>`:''}<a href="#sources">자료 출처 ${esc(meta.sources_count)}곳 →</a></div>`;
+    <div class="panel collection"><b>수집 상태</b>${esc(collection())}${failedNote()?`<span class="fail-note">${esc(failedNote())}</span>`:''}<a href="data/deadlines.ics" title="휴대폰 캘린더에 이 주소를 구독으로 추가하면 매일 갱신됩니다">마감 캘린더(.ics)</a><a href="#sources">자료 출처 ${esc(meta.sources_count)}곳 →</a></div>`;
   const panel = $('#kpi-list');
   const buttons = document.querySelectorAll('[data-kpi]');
   for (const button of buttons) button.onclick = () => {
