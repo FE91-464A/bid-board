@@ -18,6 +18,7 @@ let bids, meta, page, choice, sortKey, dir;
 const expanded = new Set();
 
 function won(v) {
+  v = Math.round(v);
   if (v >= 10000) { const e = Math.floor(v / 10000), m = Math.round(v - e * 10000); return e + '억' + (m ? ' ' + m.toLocaleString('ko-KR') + '만' : '') + '원'; }
   if (v >= 1) return Math.round(v).toLocaleString('ko-KR') + '만원';
   return Math.round(v * 10000).toLocaleString('ko-KR') + '원';
@@ -33,11 +34,39 @@ function price(raw) {
   if (!match) return {band:'unknown', display:'총액 미확인'};
   const value = +match[1] * ({억:10000, 만:1, 원:0.0001}[match[2]]) + Number(match[3] || 0);
   const band = value < 1000 ? 'low' : value < 5000 ? 'mid' : 'high';
-  const label = base.match(/배정예산|기초금액|사업 예산|용역금액|추정가격|추정|예산|약/)?.[0];
-  const vat = base.match(/(?:VAT|부가(?:가치)?세)(?: 등)?\s*(포함 여부|포함|별도)/i)?.[1];
-  const number = /[~·]/.test(base.split('(')[0]) ? base.split('(')[0].trim() + '원'
-    : (label ? label + ' ' : '') + won(value);
-  return {band, amountValue:value, display:number + (vat ? ' · VAT ' + (vat === '포함 여부' ? '미확인' : vat) : '')};
+  const display = /[~·]/.test(base.split('(')[0]) ? base.split('(')[0].trim().replace(/원?$/, '원') : won(value);
+  return {band, amountValue:value, display};
+}
+
+function amountNote(raw) {
+  const text = raw || '';
+  const kind = text.includes('배정예산') ? '배정예산' :
+    text.match(/기초금액|추정가격|예산|용역금액/)?.[0] || (/추정\s*\d/.test(text) ? '추정가격' : '금액 성격 미확인');
+  const vat = text.match(/(?:VAT|부가(?:가치)?세)(?:·인지세)?(?: 등)?(?: 제반 사항)?[\s:：]*(포함\s*여부|포함|별도|제외)/i)?.[1];
+  return kind+' · VAT '+(vat==='포함' ? '포함' : vat==='별도'||vat==='제외' ? '별도' : '미확인');
+}
+
+const registrationPattern = /(?:참가\s*등록[^\d\n,·]{0,24}?|등록\s*(?:실?마감|기한)?\s*[:：]?\s*)(오늘|(?:(\d{4})[-./])?(\d{1,2})[/.\-](\d{1,2})(?!\d))(?:\s*(?:\([월화수목금토일]\)\s*)?([01]?\d|2[0-3])(?::([0-5]\d)|시(?:\s*([0-5]?\d)분)?))?/;
+function registration(b) {
+  const ref = b.deadline || meta.collect_date || today;
+  for (const text of [b.deadline_text,b.conds,b.docs]) {
+    const match = registrationPattern.exec(text || '');
+    if (!match) continue;
+    const [,day,year,m,d,h,min,minute] = match;
+    const pad = n => String(n).padStart(2,'0');
+    const y = +ref.slice(0,4) - Math.round((+m - +ref.slice(5,7))/12);
+    const date = day==='오늘' ? meta.collect_date : (year || y)+'-'+pad(m)+'-'+pad(d);
+    const time = h ? pad(h)+':'+pad(min || minute || 0) : '';
+    const registerAt = Date.parse(date+'T'+(time || '23:59:59.999')+'+09:00');
+    if (Number.isFinite(registerAt) && dayKST(registerAt)===date)
+      return {registerAt,registerLabel:'등록 '+md(date)+' '+(time || '시각 미확인')};
+  }
+  return {registerAt:null};
+}
+function registerChip(b) {
+  if (b.registerAt==null) return '';
+  const past = b.registerAt < Date.now();
+  return '<span class="registration" data-register-at="'+b.registerAt+'">'+tag(past?'참가등록 마감 지남':b.registerLabel,past?'s4':'s3')+'</span>';
 }
 
 function closingTime(date, text) {
@@ -55,7 +84,7 @@ function closingTime(date, text) {
 }
 
 function prepare(b, index) {
-  const time = closingTime(b.deadline, b.deadline_text || '');
+  const time = closingTime(b.deadline, (b.deadline_text || '').replace(registrationPattern,''));
   const end = b.deadline ? Date.parse(b.deadline + 'T' + (time || '23:59:59.999') + '+09:00') : Infinity;
   const closed = b.closed === true || end < now;
   const info = [b.deadline_text, b.docs, b.conds].join(' ');
@@ -68,7 +97,7 @@ function prepare(b, index) {
   const burden = b.conds?.match(/수의 지정업체[^/]*|공동수급불허|[^,/]{0,18}필수|[^,/]{0,18}우대/)?.[0];
   const task = [...methods, burden, work && !b.title.includes(work) ? work : '']
     .filter(Boolean).join(' · ') || clean(b.conds) || '세부 과업 미확인';
-  return {...b, index, time, deadlineMinute:Math.floor(end / 60000), closed, methods, task, ...price(b.amount),
+  return {...b, index, time, deadlineMinute:Math.floor(end / 60000), closed, methods, task, ...price(b.amount), ...registration(b),
     search:[b.title,b.org,b.work,b.bid_no].join(' ').toLowerCase(),
     local:[b.region,b.org,b.title].some(v => v?.includes('인천'))};
 }
@@ -128,8 +157,11 @@ const due = b => b.deadline ? md(b.deadline)+(b.time ? ' '+b.time : '') : '마�
 const detailURL = b => '#/'+b.cat+'?id='+encodeURIComponent(b.id)+(b.closed?'&past=on':'');
 const active = b => b.group === '진행 중';
 const unitTxt = b => b.cat === '행사' ? '' : clean(b.unit).split('=')[0].trim().replace(/^(공고문 확인 필요|미확인.*|모름)$/,'');
-function amount(b) {
-  if (b.amountValue != null) return /[~·]/.test(b.amount.split('(')[0]) ? b.display : won(b.amountValue);
+function amount(b, withVat=true) {
+  if (b.amountValue != null) {
+    const vat = withVat && amountNote(b.amount).match(/VAT (?:별도|포함)$/)?.[0];
+    return b.display + (vat ? ' · '+vat : '');
+  }
   return b.cat !== '행사' && /건당|회당|건별|1회/.test(b.amount) ? clean(b.amount) : '총액 미확인';
 }
 const dayLabel = b => b.closed?'마감':Number.isFinite(b.days)?'D-'+b.days:'미확인';
@@ -183,6 +215,13 @@ function collection() {
 function failedNote() {
   return (meta.failed||[]).length ? '실패: '+meta.failed.map(f=>f.name).join(' · ')+' — 이곳 새 공고는 못 봤을 수 있어' : '';
 }
+function decisionRows(list) {
+  return list.map(b=>`<div class="decision">
+    <a href="${detailURL(b)}">${bidTitle(b)}</a>
+    <div>${registerChip(b)}${esc(due(b))}${b.deadline&&!b.time?' · 시각 미확인':''}</div>
+    <span>${esc(clean(b.deadline_text)||'제출 방법 미확인')}</span>
+    ${link(b.link,'원문','원문 미확인')}</div>`).join('') || '<p>해당 공고 없음</p>';
+}
 function renderHome(open) {
   const week = open.filter(b=>within(b,7)).sort(byDeadline);
   const todayBids = week.filter(b=>!b.days);
@@ -191,24 +230,31 @@ function renderHome(open) {
   const date = new Date(today);
   const weekday = d => '일월화수목금토'[d.getUTCDay()];
   const last = new Date(+date+6*DAY);
+  const baseline = !bids.some(b=>b.first_seen);
+  const empty = !stages.some(count);
+  const sequence = `<section class="panel sequence${empty?" empty":""}"><div class="heading"><h2>진행 순서</h2>단계 변경 · 편집 권한자만</div>
+    <div class="steps">${stages.map((s,i)=>`<a class="s${i}" href="#/진행">${i+1}. ${s}<strong>${count(s)}건</strong></a>`).join('')}</div><a class="empty-link" href="#/진행">진행 중인 공고 없음 · 진행 현황 →</a></section>`;
   const kpis = [
-    ['오늘 마감',todayBids.length,'시각 미확인 '+todayBids.filter(b=>!b.time).length+'건',4],
-    ['이번 주 마감',week.length,md(last.toISOString())+'('+weekday(last)+')까지',2],
-    ['진행 중',bids.filter(active).length,`제출대기 ${count('제출대기')} · 서류준비 ${count('서류준비')}`,1],
-    ['새 공고',bids.filter(b=>b.fresh).length,bids.some(b=>b.stamp)?'지난 24시간 처음 잡힌 공고':'12/15 기준선 · 다음 수집부터 집계',5,`정정 ${bids.filter(b=>b.correction).length}건`]
+    ['오늘 마감',todayBids,'시각 미확인 '+todayBids.filter(b=>!b.time).length+'건',4],
+    ['7일 안 마감',week,md(last.toISOString())+'까지',2],
+    ['진행 중',bids.filter(active).sort(byDeadline),`제출대기 ${count('제출대기')} · 서류준비 ${count('서류준비')}`,1],
+    ['새 공고',bids.filter(b=>b.fresh).sort(byDeadline),baseline?'첫 수집 12/15 · 다음 수집부터':'지난 24시간 처음 잡힌 공고',5,`정정 ${bids.filter(b=>b.correction).length}건`]
   ];
   $('#home').innerHTML = `
     <div class="heading"><h1>오늘 볼 것</h1>${date.getUTCMonth()+1}월 ${date.getUTCDate()}일 (${weekday(date)}) 기준 · 열린 공고 ${open.length}건</div>
-    <div class="kpis">${kpis.map(([label,n,note,s,extra])=>`<div class="s${s}"><b>${label}</b><strong>${n}건</strong><span>${note}${extra?` <small class="correction-count">${extra}</small>`:''}</span></div>`).join('')}</div>
-    <section class="panel sequence"><div class="heading"><h2>진행 순서</h2>단계 변경 · 편집 권한자만</div>
-    <div class="steps">${stages.map((s,i)=>`<a class="s${i}" href="#/진행">${i+1}. ${s}<strong>${count(s)}건</strong></a>`).join('')}</div></section>
+    <div class="kpis">${kpis.map(([label,list,note,s,extra],i)=>`<button type="button" class="s${s}" aria-expanded="false" aria-controls="kpi-list" data-kpi="${i}"><b>${label}</b><strong>${baseline&&label==='새 공고'?'비교 전':list.length+'건'}</strong><span>${note}${extra?` <small class="correction-count">${extra}</small>`:''}</span></button>`).join('')}</div>
+    <section class="panel decisions" id="kpi-list" hidden></section>
+    <section class="panel decisions"><div class="heading"><h2>오늘 판단할 공고</h2>오늘·내일 마감</div>
+      ${decisionRows(week.filter(b=>within(b,2)).slice(0,3))}</section>
+    ${empty?'':sequence}
     <div class="split"><section class="panel urgent"><div class="heading"><h2>마감 임박</h2>7일 안 · 마감 빠른 순</div>
     ${week.slice(0,6).map(b=>`<a class="brief" href="${detailURL(b)}">${dday(b,true)}${catTag(b)}
       <span class="subject">${bidTitle(b)}<small>${esc(b.org)}</small></span><b>${esc(amount(b))}</b>
-      <small>${due(b).replace(md(today),'오늘')}</small>${badge(b)}</a>`).join('') || '<p>7일 안에 마감하는 공고 없음</p>'}
+      <small>${registerChip(b)}${due(b).replace(md(today),'오늘')}</small>${badge(b)}</a>`).join('') || '<p>7일 안에 마감하는 공고 없음</p>'}
     <a class="more" href="#/전체?range=7">마감 임박 ${week.length}건 전체 보기 →</a></section>
     <section class="panel blockers"><h2>막힌 것 · 필요한 것</h2>
     ${blocked.map(b=>`<a class="s2" href="${detailURL(b)}"><b>${bidTitle(b)}</b>${esc(b.pick.blocker)} · 담당 ${esc(b.pick.owner||'미정')}</a>`).join('') || '<small>지금 막힌 것 없음</small>'}</section></div>
+    ${empty?sequence:''}
     <div class="categories">${categories.map(cat=>{
       const list=open.filter(b=>b.cat===cat).sort((a,b)=>compareNumbers(a.stamp,b.stamp,-1));
       return `<section class="panel"><div class="heading">${catTag({cat})}<h2>${list.length}건</h2>열린 공고</div>
@@ -216,6 +262,15 @@ function renderHome(open) {
         <a class="more" href="#/${cat}">${cat} 전체 보기 →</a></section>`;
     }).join('')}</div>
     <div class="panel collection"><b>수집 상태</b>${esc(collection())}${failedNote()?`<span class="fail-note">${esc(failedNote())}</span>`:''}<a href="#sources">자료 출처 ${esc(meta.sources_count)}곳 →</a></div>`;
+  const panel = $('#kpi-list');
+  const buttons = document.querySelectorAll('[data-kpi]');
+  for (const button of buttons) button.onclick = () => {
+    const show = button.getAttribute('aria-expanded')!=='true';
+    for (const item of buttons) item.setAttribute('aria-expanded',String(show && item===button));
+    const [label,list,note] = kpis[button.dataset.kpi];
+    panel.hidden = !show;
+    panel.innerHTML = show ? `<h2>${label}</h2>${baseline&&label==='새 공고'?`<p>${note}</p>`:decisionRows(list)}` : '';
+  };
 }
 function calendar(b) {
   if (!b.deadline) return '';
@@ -226,15 +281,15 @@ function calendar(b) {
     'UID:'+encodeURIComponent(b.id)+'@bid-board','DTSTAMP:'+utc(Date.now()),start,
     'SUMMARY:접수 마감 · '+title,'END:VEVENT','END:VCALENDAR',''];
   const ics = lines.map(line=>line.match(/.{1,18}/gu)?.join('\r\n ') || '').join('\r\n');
-  return `<a download="마감-${esc(b.deadline)}.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}">캘린더에 추가(.ics)${b.time?'':' · 종일'}</a>`;
+  return `<a class="${b.time?'':'all-day'}" download="마감-${esc(b.deadline)}.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}">캘린더에 추가${b.time?'(.ics)':'(시각 미확인 · 종일)'}</a>`;
 }
 function details(b) {
   const p = b.pick || {};
-  const info = [['참가 조건',b.conds],['필요 서류',b.docs],['제출 방법',[b.methods.join(' · '),b.deadline_text].filter(Boolean).join(' · ')],
+  const info = [['금액 원문',b.amount],['참가 조건',b.conds],['필요 서류',b.docs],['제출 방법',[b.methods.join(' · '),b.deadline_text].filter(Boolean).join(' · ')],
     ['진행 단계',[b.state,p.rank && p.rank+'순위',p.owner,p.next,p.blocker,p.pass_reason].filter(Boolean).join(' · ')]];
-  return `<dl>${info.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(clean(v)||'미확인')}</dd></div>`).join('')}</dl>
+  return `<dl>${info.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc((k==='금액 원문'?v:clean(v))||'미확인')}</dd></div>`).join('')}</dl>
     <div class="controls">${[...stages,'패스'].map((s,i)=>`<button ${savePick?'data-bid="'+b.index+'" data-stage="'+s+'"':'disabled title="편집 권한자만"'} class="s${i}" aria-pressed="${s===b.state}">${s}</button>`).join('')}${calendar(b)}</div>
-    <details><summary>과업 · 금액 · 출처 상세</summary>${[b.work,b.cat==='행사' && /건당|회당|건별/.test(b.amount)?amount(b):b.amount,b.cat!=='행사'&&b.unit,b.region,b.bid_no,b.source,b.grade].filter(Boolean).map(v=>esc(clean(v))).join('<br>')}</details>`;
+    <details><summary>과업 · 출처 상세</summary>${[b.work,b.cat!=='행사'&&b.unit,b.region,b.bid_no,b.source,b.grade].filter(Boolean).map(v=>esc(clean(v))).join('<br>')}</details>`;
 }
 function row(b) {
   const open = expanded.has(b.index);
@@ -246,8 +301,8 @@ function row(b) {
     ${b.schedule?`<small class="schedule">${esc(b.schedule)}</small>`:''}
     ${summary===b.schedule?'':`<small title="${esc(b.task)}">${esc(summary)}</small>`}</td>
     <td>${esc(b.org)}<small>${esc(b.regionLabel)}</small></td>
-    <td class="money">${esc(amount(b))}${unit && b.amountValue!=null?`<small>${esc(unit)}</small>`:''}</td>
-    <td>${due(b)}<div>${dday(b)}${b.deadline&&!b.time?' <small class="inline">시각 미확인</small>':''}</div></td>
+    <td class="money">${esc(amount(b,false))}<small>${esc(amountNote(b.amount))}</small>${unit && b.amountValue!=null?`<small>${esc(unit)}</small>`:''}</td>
+    <td>${registerChip(b)}${due(b)}<div>${dday(b)}${b.deadline&&!b.time?' <small class="inline">시각 미확인</small>':''}</div></td>
     <td><small>${esc(clean(b.source).replace(/ 원문\(상세조회\)/,''))}</small>${link(b.link,'원문 열기','원문 미확인')}</td>
   </tr><tr class="detail" id="detail-${b.index}" ${open?'':'hidden'}><td colspan="6">${open?details(b):''}</td></tr>`;
 }
@@ -273,7 +328,7 @@ function renderList(save=true) {
     && (!range || (range==='unknown'?!b.time:within(b,+range))));
   const filterTab=(b,t)=>t==='정정'?!!b.correction:t==='전체'||b.group===t;
   $('#category').innerHTML=`${page==='전체'?'':catTag({cat:page})}<h1>${page} 공고 ${list.length}건</h1>
-    이번 주 마감 ${list.filter(b=>within(b,7)).length} · 진행 중 ${list.filter(active).length} · 패스 ${list.filter(b=>b.state==='패스').length}`;
+    7일 안 마감 ${list.filter(b=>within(b,7)).length} · 진행 중 ${list.filter(active).length} · 패스 ${list.filter(b=>b.state==='패스').length}`;
   $('#tabs').innerHTML=tabs.map(t=>`<button data-tab="${t}" aria-pressed="${t===choice}">${t} ${matches.filter(b=>filterTab(b,t)).length}</button>`).join('');
   const results=matches.filter(b=>filterTab(b,choice)).sort(compareBids);
   $('#count').textContent=`${list.length}건 중 ${results.length}건 표시`;
@@ -503,6 +558,15 @@ async function start() {
     if (step) savePick(bids[bid].id,{done:Number(step)-(e.target.checked?0:1)});
     else if (field) savePick(bids[bid].id,{[field]:e.target.value.trim()});
   };
+  // Update visible registration warnings without rebuilding open details or forms.
+  setInterval(()=>{
+    for (const el of document.querySelectorAll('.registration[data-register-at]')) {
+      if (Number(el.dataset.registerAt) < Date.now()) {
+        el.innerHTML = tag('참가등록 마감 지남','s4');
+        el.removeAttribute('data-register-at');
+      }
+    }
+  }, 15000);
   $('#status').hidden=true;
   showPage();
   window.addEventListener('hashchange',showPage);

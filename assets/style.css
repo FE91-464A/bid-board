@@ -44,11 +44,11 @@ h2 {font-size:16px}
 .s6 {--fg:#17212b; --tint:#e4e7eb}
 .cat0 {--fg:#0f766e; --tint:#e6f4f1}
 .cat2 {--fg:#6d28d9; --tint:#f1ebfd}
-.chip,.steps a,.kpis>div,.controls button,.blockers a,.warning {color:var(--fg,var(--muted)); background:var(--tint,white)}
+.chip,.steps a,.kpis>button,.controls button,.blockers a,.warning {color:var(--fg,var(--muted)); background:var(--tint,white)}
 .chip {display:inline-block; border-radius:999px; font-size:12px; font-weight:500; padding:3px 8px}
 .kpis,.categories,.split,.kanban,dl {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px}
-.kpis>div,.steps a,.card,.blockers,.categories section {display:flex; flex-direction:column; gap:6px}
-.kpis>div {border-radius:12px; padding:28px; font-size:16px}
+.kpis>button,.steps a,.card,.blockers,.categories section {display:flex; flex-direction:column; gap:6px}
+.kpis>button {border-radius:12px; padding:28px; font-size:16px}
 .kpis strong {font-size:52px}
 .correction-count {display:inline-block; color:#854d0e; white-space:nowrap}
 .corrected {display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; white-space:normal}
@@ -141,7 +141,7 @@ p {padding:0 20px; color:var(--muted)}
 @media(max-width:1150px) {
   .wrap {padding-inline:24px}
   header .wrap {gap:12px}
-  .kpis>div {padding:18px}
+  .kpis>button {padding:18px}
   .kanban {gap:6px}
   .kanban section,.card {padding:6px}
   .bids th:first-child {width:12%}
@@ -167,7 +167,7 @@ p {padding:0 20px; color:var(--muted)}
   .heading {font-size:12px; gap:8px}
   #home,main>section,.split,.categories {gap:16px}
   .kpis {gap:10px}
-  .kpis>div {padding:14px; font-size:14px}
+  .kpis>button {padding:14px; font-size:14px}
   .kpis strong {font-size:clamp(32px,10vw,44px)}
   .kpis span {font-size:12px}
   .sequence,.blockers,.categories section {padding:16px}
@@ -228,4 +228,31 @@ p {padding:0 20px; color:var(--muted)}
   .frequency {flex:1}
   .checks input {width:22px; height:22px}
   #account {margin-left:auto}
+}
+
+.kpis>button {text-align:left; border-color:transparent}
+.kpis>button:hover,.kpis>button[aria-expanded=true] {border-color:currentColor}
+.kpis>button b {width:100%; display:flex; justify-content:space-between}
+.kpis>button b::after {content:'＋'}
+.kpis>button[aria-expanded=true] b::after {content:'−'}
+.registration {display:block; margin-bottom:4px; line-height:1.4}
+.registration .chip {white-space:normal; word-break:keep-all}
+.item .money small {white-space:normal; word-break:keep-all}
+.controls .all-day {color:var(--muted)}
+.empty-link {display:none}
+.decisions {padding:16px 20px 4px}
+.decisions .heading,.decisions>h2 {margin-bottom:12px; font-size:13px}
+.decisions>h2 {font-size:16px}
+.decision {display:grid; grid-template-columns:1fr 150px 1.1fr auto; align-items:center; gap:16px; padding:12px 0; border-top:1px solid var(--line); font-size:13px}
+.decision>a:first-child {font-size:14px; font-weight:700; color:inherit}
+.decision>span {color:var(--muted)}
+.detail dl>div:first-child {grid-column:1/-1; white-space:pre-wrap}
+@media(max-width:767px) {
+  .sequence.empty .heading,.sequence.empty .steps {display:none}
+  .sequence.empty .empty-link {display:block; font-size:13px}
+  .decisions {padding:14px 16px 2px}
+  .decision {grid-template-columns:1fr auto; gap:6px 10px}
+  .decision>a:first-child,.decision>span:nth-child(3) {grid-column:1/-1}
+  .decision>:last-child {grid-row:2; grid-column:2}
+  .kpis strong {font-size:clamp(26px,8vw,40px)}
 }
