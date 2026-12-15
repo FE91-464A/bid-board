@@ -93,12 +93,15 @@ async function startAuth() {
     table('내 자격·서류 현황',['조건','빈도','상태','메모','다음 할 일'],rows.map((r,i)=>{
       const freq = Math.max(0,Number(r.freq)||0);
       return [`<b>${escape(r.name)}</b>`,`<div class="frequency"><progress max="${max}" value="${freq}"></progress>${freq}건</div>`,
-        select(r.name+' 상태',statuses,r.status,i,'chip '+colors[statuses.indexOf(r.status)]),escape(r.memo),escape(r.next)];
+        select(r.name+' 상태',statuses,r.status,i,'chip '+colors[statuses.indexOf(r.status)]),
+        `<input data-index="${i}" data-field="memo" aria-label="${escape(r.name)} 메모" value="${escape(r.memo)}" placeholder="메모">`,
+        `<input data-index="${i}" data-field="next" aria-label="${escape(r.name)} 다음 할 일" value="${escape(r.next)}" placeholder="다음 할 일">`];
     }),summary);
-    return (i,value)=>runTransaction(db,async tx=>{
+    return (i,value,field='status')=>runTransaction(db,async tx=>{
       const latest = (await tx.get(qualifications)).data().rows;
       if (latest[i]?.name !== rows[i].name) throw new Error('자격 목록 변경');
-      latest[i] = {...latest[i],status:value};
+      if (!['status','memo','next'].includes(field)) throw new Error('필드');
+      latest[i] = {...latest[i],[field]:String(value).slice(0,200)};
       tx.update(qualifications,{rows:latest,updatedAt:serverTimestamp()});
     });
   }
@@ -118,9 +121,9 @@ async function startAuth() {
         const index = Number(target.dataset.index);
         target.disabled = true;
         report('');
-        try { await change(index,target.value); }
+        try { await change(index,target.value,target.dataset.field); }
         catch {
-          target.value = [...target.options].find(o=>o.defaultSelected)?.value || '';
+          target.value = target.options ? ([...target.options].find(o=>o.defaultSelected)?.value || '') : target.defaultValue;
           report('변경 실패 · 권한과 연결을 확인하세요.');
         } finally { target.disabled = false; }
       };
