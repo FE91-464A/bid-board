@@ -72,8 +72,22 @@ async function startAuth() {
     }),docs.length+'명');
     return (i,value)=>updateDoc(docs[i].ref,{role:value});
   }
+  const baseQualifications = [['제안서·발표(PT)',29],['직접생산확인',25],['유사 실적 증명',18],['행사대행 9901·기타자유업 9999',17],
+    ['법인 한정',12],['영상물제작업 3244',11],['중소기업확인서',9],['사업자등록증',7],['지역 제한',6],['신용평가등급',5],
+    ['포트폴리오 제출',4],['나라장터 물품 품명',3]];
   function renderQualifications(snapshot) {
     const rows = snapshot.data()?.rows || [];
+    if (!rows.length) {
+      panel.innerHTML = `<div class="heading"><h1>내 자격·서류 현황</h1></div><div class="panel listing">
+        <p>아직 목록이 없습니다. 공고 57건에서 자주 나온 조건 ${baseQualifications.length}개로 시작합니다. 상태는 모두 '확인 필요'로 들어가니 하나씩 고르세요.</p>
+        <button type="button" class="btn" id="seedQualifications">기본 목록 만들기</button></div>`;
+      panel.querySelector('#seedQualifications').onclick = async ({target})=>{
+        target.disabled = true;
+        try { await setDoc(qualifications,{rows:baseQualifications.map(([name,freq])=>({name,freq,status:'확인 필요',memo:'',next:''})),updatedAt:serverTimestamp()}); }
+        catch { target.disabled = false; report('만들기 실패 · 관리자 로그인을 확인하세요.'); }
+      };
+      return ()=>{};
+    }
     const max = Math.max(1,...rows.map(r=>Number(r.freq)||0));
     const summary = statuses.map((s,i)=>`<span class="chip ${colors[i]}">${s} ${rows.filter(r=>r.status===s).length}</span>`).join('');
     table('내 자격·서류 현황',['조건','빈도','상태','메모','다음 할 일'],rows.map((r,i)=>{
