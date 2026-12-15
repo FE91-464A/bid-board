@@ -212,7 +212,8 @@ function correction(b) {
 }
 function bidTitle(b) {
   const title = esc(b.title);
-  return b.correction ? `<span class="corrected"><span>${title}</span>${tag(b.correction,'s2')}</span>` : title;
+  const notice = b.notice_change && !/변경공고|재공고|정정공고|취소공고/.test(b.title) ? tag(b.notice_change,'s0') : '';
+  return b.correction ? `<span class="corrected"><span>${title}</span>${tag(b.correction,'s2')}${notice}</span>` : title+notice;
 }
 function schedule(b) {
   const dates = new Set();
