@@ -47,14 +47,32 @@
           </label>
           <button type="reset">초기화</button>
         </div>
+        <label class="mobileSort">정렬
+          <select id="mobileSort">
+            <option value="deadline-asc">마감 빠른순</option>
+            <option value="deadline-desc">마감 늦은순</option>
+            <option value="amount-desc">금액 큰순</option>
+            <option value="amount-asc">금액 작은순</option>
+            <option value="cat-asc">분야</option>
+            <option value="title-asc">공고명</option>
+            <option value="custom" hidden></option>
+          </select>
+        </label>
         <div class="results">
           <span id="count" aria-live="polite"></span>
           <label><input type="checkbox" name="past">마감 지난 공고 보기</label>
         </div>
       </form>
-      <table class="bids" aria-label="마감순 공고, 패스는 마지막에 표시">
+      <table class="bids" aria-label="공고 목록, 패스는 마지막에 표시">
         <colgroup><col><col><col><col><col><col></colgroup>
-        <thead><tr><th scope="col">분야</th><th scope="col">공고명·과업</th><th scope="col">기관·지역</th><th scope="col">금액</th><th scope="col" aria-sort="ascending">접수 마감 ↑</th><th scope="col">출처·원문</th></tr></thead>
+        <thead><tr>
+          <th scope="col"><button type="button" data-sort="cat">분야</button></th>
+          <th scope="col"><button type="button" data-sort="title">공고명·과업</button></th>
+          <th scope="col"><button type="button" data-sort="org">기관·지역</button></th>
+          <th scope="col"><button type="button" data-sort="amount">금액</button></th>
+          <th scope="col" aria-sort="ascending"><button type="button" data-sort="deadline">접수 마감</button></th>
+          <th scope="col"><button type="button" data-sort="source">출처·원문</button></th>
+        </tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <p id="empty" hidden>조건에 맞는 공고 없음</p>

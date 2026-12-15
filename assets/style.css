@@ -71,6 +71,11 @@ table {border-collapse:separate; border-spacing:0; width:100%; table-layout:fixe
 .bids col:nth-child(6) {width:calc(100% * 222 / 1344)}
 th,td {text-align:left; padding:16px; overflow-wrap:anywhere; word-break:keep-all}
 th {padding-block:12px; font-weight:600}
+.bids th button {width:100%; text-align:left; white-space:nowrap}
+.bids th button:hover,.bids th[aria-sort] {color:var(--blue)}
+th[aria-sort=ascending] button::after {content:"↑"}
+th[aria-sort=descending] button::after {content:"↓"}
+.mobileSort {display:none}
 td {border-top:1px solid var(--line)}
 .title {text-align:left; font-size:16px; font-weight:650; line-height:1.45; letter-spacing:-.02em}
 .title[aria-expanded=true],.title:hover,.detailButton {color:var(--blue)}
@@ -110,6 +115,9 @@ dd {margin:0}
   #filters {gap:8px}
   .search {width:100%}
   #more {display:block; order:1}
+  .mobileSort {display:flex; order:1; gap:8px}
+  #mobileSort {width:auto}
+  .bids thead {display:none}
   .results {display:contents}
   #count {order:4; width:100%; margin:4px 0}
   .results label {order:2}

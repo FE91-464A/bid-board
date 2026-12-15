@@ -37,7 +37,7 @@ function price(raw) {
   const vat = base.match(/(?:VAT|부가(?:가치)?세)(?: 등)?\s*(포함 여부|포함|별도)/i)?.[1];
   const number = /[~·]/.test(base.split('(')[0]) ? base.split('(')[0].trim() + '원'
     : (label ? label + ' ' : '') + won(value);
-  return {band, display:number + (vat ? ' · VAT ' + (vat === '포함 여부' ? '미확인' : vat) : '')};
+  return {band, amountValue:value, display:number + (vat ? ' · VAT ' + (vat === '포함 여부' ? '미확인' : vat) : '')};
 }
 
 function closingTime(date, text) {
@@ -55,7 +55,7 @@ function closingTime(date, text) {
 }
 
 function prepare(b, index) {
-  const time = closingTime(b.deadline, b.deadline_text);
+  const time = closingTime(b.deadline, b.deadline_text || '');
   const end = b.deadline ? Date.parse(b.deadline + 'T' + (time || '23:59:59.999') + '+09:00') : Infinity;
   const closed = b.closed === true || end < now;
   const info = [b.deadline_text, b.docs, b.conds].join(' ');
@@ -68,7 +68,7 @@ function prepare(b, index) {
   const burden = b.conds?.match(/수의 지정업체[^/]*|공동수급불허|[^,/]{0,18}필수|[^,/]{0,18}우대/)?.[0];
   const task = [...methods, burden, work && !b.title.includes(work) ? work : '']
     .filter(Boolean).join(' · ') || clean(b.conds) || '세부 과업 미확인';
-  return {...b, index, time, end, closed, methods, task, ...price(b.amount),
+  return {...b, index, time, deadlineMinute:Math.floor(end / 60000), closed, methods, task, ...price(b.amount),
     search:[b.title,b.org,b.work,b.bid_no].join(' ').toLowerCase(),
     local:[b.region,b.org,b.title].some(v => v?.includes('인천'))};
 }
@@ -120,15 +120,55 @@ function row(b) {
   </tr><tr id="detail-${b.index}" class="detail" ${open ? '' : 'hidden'}><td colspan="6"><dl>${details(b)}</dl></td></tr>`;
 }
 
+const headers = [...document.querySelectorAll('.bids [data-sort]')];
+const mobileSort = $('#mobileSort');
+const categories = ['사진', '영상', '행사기획'];
+const korean = new Intl.Collator('ko');
+let sortKey, dir;
+
+function compareNumbers(a, b, direction) {
+  if (!Number.isFinite(a)) return Number.isFinite(b) ? 1 : 0;
+  if (!Number.isFinite(b)) return -1;
+  return (a - b) * direction;
+}
+
+function compareBids(a, b) {
+  const passed = Number(a.pick?.choice === '패스') - Number(b.pick?.choice === '패스');
+  if (passed) return passed;
+  const direction = dir === 'desc' ? -1 : 1;
+  let diff;
+  if (sortKey === 'deadline') return compareNumbers(a.deadlineMinute, b.deadlineMinute, direction);
+  if (sortKey === 'amount') diff = compareNumbers(a.amountValue, b.amountValue, direction);
+  else if (sortKey === 'cat') diff = (categories.indexOf(a.cat) - categories.indexOf(b.cat)) * direction;
+  else diff = korean.compare(a[sortKey] || '', b[sortKey] || '') * direction;
+  return diff || compareNumbers(a.deadlineMinute, b.deadlineMinute, 1);
+}
+
+function syncSort() {
+  const active = headers.find(button => button.dataset.sort === sortKey);
+  for (const button of headers) {
+    if (button === active) button.parentElement.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+    else button.parentElement.removeAttribute('aria-sort');
+  }
+  mobileSort.value = sortKey + '-' + dir;
+  if (mobileSort.selectedIndex < 0) {
+    mobileSort.querySelector('[hidden]').textContent = active.textContent + (dir === 'asc' ? ' ↑' : ' ↓');
+    mobileSort.value = 'custom';
+  }
+}
+
 function readURL() {
   const params = new URLSearchParams(location.search);
-  for (const input of form.querySelectorAll('input,select')) {
+  for (const input of form.querySelectorAll('input,select[name]')) {
     if (input.type === 'checkbox') input.checked = params.getAll(input.name).includes(input.value);
     else input.value = params.get(input.name) || '';
   }
   for (const select of [fields.amount, fields.choice]) {
     if (select.selectedIndex < 0) select.selectedIndex = 0;
   }
+  const key = params.get('sort');
+  sortKey = headers.some(button => button.dataset.sort === key) ? key : 'deadline';
+  dir = key === sortKey && params.get('dir') === 'desc' ? 'desc' : 'asc';
   mode = ['today','unknown'].includes(params.get('mode')) ? params.get('mode') : 'open';
 }
 
@@ -136,6 +176,9 @@ function render() {
   const params = new URLSearchParams(new FormData(form));
   for (const name of ['q','amount','choice']) if (!params.get(name)) params.delete(name);
   if (mode !== 'open') params.set('mode', mode);
+  params.set('sort', sortKey);
+  params.set('dir', dir);
+  syncSort();
   const url = new URL(location.href);
   url.search = params.toString();
   history.replaceState(null, '', url);
@@ -169,7 +212,7 @@ function render() {
   }
   const results = past ? matches : lists[mode];
   $('#count').innerHTML = `<b>현재 ${results.length}건</b> / 전체 ${meta.count}건`;
-  $('#rows').innerHTML = results.map(row).join('');
+  $('#rows').innerHTML = results.sort(compareBids).map(row).join('');
   $('#empty').hidden = !!results.length;
 }
 
@@ -215,8 +258,7 @@ async function start() {
       if (pick?.choice === '진행' || pick?.choice === '패스') picks.set(pick.id, pick);
     }
   }
-  bids = data.map((b,i) => ({...prepare(b,i), pick:picks.get(b.id)})).sort((a,b) =>
-    Number(a.pick?.choice === '패스') - Number(b.pick?.choice === '패스') || a.end - b.end);
+  bids = data.map((b,i) => ({...prepare(b,i), pick:picks.get(b.id)}));
   renderPriority();
   const updated = Date.parse(decisions?.updated);
   if (Number.isFinite(updated)) {
@@ -234,13 +276,23 @@ async function start() {
   $('#status').hidden = true;
   window.addEventListener('hashchange', showPage);
   window.addEventListener('popstate', () => { readURL(); render(); });
+  for (const button of headers) {
+    button.addEventListener('click', () => {
+      dir = sortKey === button.dataset.sort && dir === 'asc' ? 'desc' : 'asc';
+      sortKey = button.dataset.sort;
+      render();
+    });
+  }
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', e => {
+    if (e.target === mobileSort) [sortKey, dir] = mobileSort.value.split('-');
     if (e.target === fields.past) mode = 'open';
     render();
   });
   form.addEventListener('reset', () => {
     mode = 'open';
+    sortKey = 'deadline';
+    dir = 'asc';
     queueMicrotask(render);
   });
   $('#summary').addEventListener('click', e => {
