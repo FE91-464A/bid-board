@@ -390,6 +390,7 @@ function moneyNote(b) {
   return !b.link ? '원문 미확인' : unitTxt(b) || '—';
 }
 const photoRole = b => {
+  if (b.cat==='행사') return /촬영|카메라|중계/.test(b.title) && !/대행|운영|용역/.test(b.title) ? '촬영 단독' : '행사 운영 포함';
   if (b.cat!=='사진') return '';
   const t = b.title+' '+clean(b.work);
   if (/졸업앨범/.test(t)) return '앨범 제작';
@@ -402,7 +403,7 @@ function row(b) {
   const summary = clean(b.work)||b.task;
   return `<tr class="item ${b.closed || b.state==='패스'?'muted':''}" data-index="${b.index}">
     <td>${badge(b)}${b.pick?.rank?`<small>${esc(b.pick.rank)}순위</small>`:''}${page==='전체'?catTag(b):''}</td>
-    <td>${photoRole(b)?tag(photoRole(b),photoRole(b)==='사진 주계약'?'s1':'s0')+' ':''}<button class="title" aria-expanded="${open}" aria-controls="detail-${b.index}">${bidTitle(b)}</button>
+    <td>${photoRole(b)?tag(photoRole(b),/주계약|단독/.test(photoRole(b))?'s1':'s0')+' ':''}<button class="title" aria-expanded="${open}" aria-controls="detail-${b.index}">${bidTitle(b)}</button>
     ${b.schedule?`<small class="schedule">${esc(b.schedule)}</small>`:''}
     ${summary===b.schedule?'':`<small title="${esc(b.task)}">${esc(summary)}</small>`}</td>
     <td>${esc(b.org)}<small>${esc(b.regionLabel)}</small></td>
@@ -435,7 +436,9 @@ function renderList(save=true) {
     && (!range || (range==='unknown'?!b.time:within(b,+range))));
   const filterTab=(b,t)=>t==='정정'?!!b.correction:t==='전체'||b.group===t;
   $('#category').innerHTML=`${page==='전체'?'':catTag({cat:page})}<h1>${page} 공고 ${list.length}건</h1>
-    7일 안 마감 ${list.filter(b=>within(b,7)).length} · 진행 중 ${list.filter(active).length}${savePick?' · 패스 '+list.filter(b=>b.state==='패스').length:''}`;
+    7일 안 마감 ${list.filter(b=>within(b,7)).length} · 진행 중 ${list.filter(active).length}${savePick?' · 패스 '+list.filter(b=>b.state==='패스').length:''}
+    ${(()=>{ const key=page==='행사'?'촬영 단독':page==='사진'?'사진 주계약':''; const hit=key?list.filter(b=>!b.closed&&photoRole(b)===key):[];
+      return key?`<p class="role-pick">${tag(key,'s1')} ${hit.length?hit.map(b=>`<a href="${detailURL(b)}">${esc(b.title)}</a> <small>${esc(due(b))}</small>`).join(' · '):'해당 공고 없음'}</p>`:''; })()}`;
   $('#tabs').innerHTML=tabs.filter(t=>savePick || t!=='패스').map(t=>`<button data-tab="${t}" aria-pressed="${t===choice}">${t} ${matches.filter(b=>filterTab(b,t)).length}</button>`).join('');
   const results=matches.filter(b=>filterTab(b,choice)).sort(compareBids);
   $('#count').textContent=`${list.length}건 중 ${results.length}건 표시`;

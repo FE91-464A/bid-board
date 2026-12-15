@@ -343,3 +343,7 @@ p {padding:0 20px; color:var(--muted)}
 .rank-move{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .rank-move button{min-width:32px;min-height:32px;padding:0;border:1px solid #d0d7de;border-radius:6px;background:#fff;font-size:12px;cursor:pointer}
 @media (max-width:640px){.rank-move button{min-width:40px;min-height:40px}}
+
+.role-pick{margin:8px 0 0;font-size:14px;line-height:1.7}
+.role-pick a{font-weight:600}
+.role-pick small{display:inline;margin-left:2px;color:#57606a}
