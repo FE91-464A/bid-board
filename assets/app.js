@@ -746,6 +746,7 @@ function qualifications(){
       return `<a class="chart" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b>${kindTag(key)}${badge(st==='확인 필요'?'보유 여부 미입력':st,tone(st))}<small class="how">${esc(fixKind(key)[1])}</small><div class="track"><i class="${tone(st)}" style="width:${list.length*100/(n||1)}%"></i></div><span>${list.length} / ${n}곳</span>${st==='보유'?`<b class="none">보유 중 ›</b>`:gained.length?`<b>갖추면 +${gained.length}곳 ›</b>`:`<b class="none">+0곳 · 다른 조건도 필요 ›</b>`}</a>`;
     })}`;
 }
+const newSource=s=>!!s.added&&(Date.now()-new Date(s.added+'T00:00:00+09:00'))/864e5<7;
 function sourcesPage(){
   const failures=meta.failed||[],p=params;
   const groups=unique(sources.map(s=>s.group));
@@ -761,9 +762,10 @@ function sourcesPage(){
   return title('수집 상태',`등록 ${sources.length}곳 · 최근 성공 ${meta.success_count??'미확인'}곳 · 실패 ${failed}곳 · 확인 기록 없음 ${unrecorded}곳 · ${esc(meta.checked_at||meta.collect_date)}<small>확인 기록 없음은 이번 자동 수집 대상이 아니거나 아직 확인 기록이 없는 곳입니다.</small><small>마지막 확인 날짜는 이전 기록일 수 있습니다.</small>`)+
     panel('수집 실패 '+failures.length+'곳',failures.map(s=>`<div class="failure"><b>${esc(s.name)}</b>${link(s.url,s.url_label||'원문 열기 ↗')}<small>마지막 성공 ${esc(s.last_ok||'기록 없음')}</small>${s.reason||s.error||s.failure_reason?`<span class="failureReason">${citation(s.reason||s.error||s.failure_reason)}</span>`:`<span class="failureReason">${badge('원인 미기록','warn')} 마지막 시도 ${esc(meta.checked_at||meta.collect_date||'기록 없음')}</span>`}${link(s.url,'원문 바로 열기 ↗','button')}</div>`).join('')||'수집 실패 없음')+
     (write()?panel('출처 요청',btn('+ 출처 요청','request')+requests.map(([k,r])=>`<div class="line">${link(r.url,r.name)} ${admin()?btn(esc(r.state),'request',k):badge(r.state)} ${esc(r.reason)}</div>`).join('')):'')+
+    (sources.some(newSource)?panel('새로 추가한 출처 '+sources.filter(newSource).length+'곳 · 최근 7일',sources.filter(newSource).sort((a,b)=>compare(b.added,a.added)).map(x=>`<div class="line">${badge('NEW '+x.added.slice(5).replace('-','/'),'accent')} ${link(x.url,x.name+' ↗')||esc(x.name)} <small>${esc(x.group)} · ${esc(x.what)}</small></div>`).join('')):'')+
     `<div class="spread actions sourceTools"><h2>전체 출처 · ${rows.length}곳</h2><select id="group" aria-label="분류"><option value="">모든 분류</option>${options(groups,p.group)}</select>${sortSelect}</div>
     <div class="tableWrap"><table class="responsive sources"><thead><tr>${Object.entries(columns).map(([k,v])=>sortedHead(k,order,direction,v,'order')).join('')}</tr></thead><tbody>
-    ${rows.map(s=>`<tr><td>${link(s.url,s.name+' ↗')||esc(s.name)}</td><td>${esc(s.group)}</td><td>${esc(s.what)}</td><td><span class="phone">마지막 확인&nbsp;</span>${esc(s.checked||'기록 없음')}</td></tr>`).join('')}</tbody></table></div>`;
+    ${rows.map(s=>`<tr><td>${link(s.url,s.name+' ↗')||esc(s.name)}${newSource(s)?' '+badge('NEW '+s.added.slice(5).replace('-','/'),'accent'):''}</td><td>${esc(s.group)}</td><td>${esc(s.what)}</td><td><span class="phone">마지막 확인&nbsp;</span>${esc(s.checked||'기록 없음')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function management(){
   if(!admin())return title('관리')+panel('접근 권한','<p>사용자·권한 관리는 관리자만 쓸 수 있어요</p>'+(!session.user?account():''));
