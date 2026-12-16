@@ -88,13 +88,13 @@ function themeOptions(){
 }
 function nav(){
   const correction=bids.some(b=>b.change&&b.pick.choice==='진행'&&b.pick.ack!==b.change);
-  return [['','공고'],['progress','진행'+(correction?' •':'')],['qual','자격'],['sources','수집 상태'],['admin','관리'+(admin()?'':' <svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" aria-label="관리자 전용"><rect x="1" y="6" width="10" height="7" rx="1"/><path d="M3 6V4a3 3 0 0 1 6 0v2"/></svg>')]].map(([k,t])=>
+  return [['','공고'],['progress','진행'+(correction?' •':'')],['qual','자격'],['sources','수집 상태'+(sources.some(isNewSource)?' <small class="newMark">새 '+sources.filter(isNewSource).length+'</small>':'')],['admin','관리'+(admin()?'':' <svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" aria-label="관리자 전용"><rect x="1" y="6" width="10" height="7" rx="1"/><path d="M3 6V4a3 3 0 0 1 6 0v2"/></svg>')]].map(([k,t])=>
     `<a class="${(k===''?(listing()||page==='bid'):k===page)?'current':''}" href="${route(k)}">${t}${k==='sources'?dot():''}</a>`).join('');
 }
 function dot(){if(meta.failed_count==null&&!meta.failed?.length)return '<span class="dot warn">● 수집 확인</span>';const n=meta.failed?.length||0;return `<span class="dot ${n?'warn':'ok'}" title="수집 실패 ${n}곳">● ${n?'실패 '+n+'곳':'정상'}</span>`}
 function header(){
   const dark=document.documentElement.dataset.theme==='dark';
-  bar.innerHTML=`<div class="shell"><a href="#/" class="brand">공고 보드</a><a class="phone" href="#/sources">${dot()}</a><nav>${nav()}</nav>
+  bar.innerHTML=`<div class="shell"><a href="#/" class="brand">공고 보드</a><a class="phone" href="#/sources">${dot()}${sources.some(isNewSource)?'<small class="newMark">새 출처 '+sources.filter(isNewSource).length+'</small>':''}</a><nav>${nav()}</nav>
     <form class="search" role="search"><input type="search" aria-label="공고 검색" placeholder="공고명·발주처 검색  /" value="${esc(params.q)}"><button aria-label="검색"><i class="lens"></i></button></form>
     ${session.user?'':btn('로그인','login','','phone text phoneLogin')}
     ${btn('<i class="lens"></i>','search','','icon phone','aria-label="검색"')}
@@ -689,12 +689,16 @@ function recurringGroups(){
     return {name,matches};
   }).filter(g=>g.matches.length>=3).sort((a,b)=>b.matches.length-a.matches.length);
 }
+const groupKind=name=>{
+  const [t,c,how]=/이용자 등록/.test(name)?['무료 등록','doc','나라장터 이용자 등록(온라인)']:/입찰참가자격 등록/.test(name)?['업종 추가·등록','reg','사업자등록증 업종 → 나라장터 경쟁입찰참가자격 등록']:/\d{4}|전문회사/.test(name)?['업종 추가·등록','reg','해당 업종 신고·등록 → 나라장터 업종 추가']:/국세|지방세|납세/.test(name)?['서류 발급','doc','납세증명서(홈택스·정부24)']:/판로지원법/.test(name)?['서류 발급','doc','중소기업확인서(중소기업현황정보시스템)']:/보험|보증/.test(name)?['보험·보증 가입','res','보증보험 등 가입 증빙']:/청렴|서약|각서|확약/.test(name)?['서약서 제출','doc','양식 작성·날인']:['계약 조건','cond','지키면 되는 조건 · 준비물 없음'];
+  return `<span class="kind k-${c}" title="${esc(how)}">${esc(t)}</span>`;
+};
 function recurringView(){
   const groups=recurringGroups();
   if(!groups.length)return '';
   const license=g=>/\d{4}|전문회사|입찰참가자격 등록|이용자 등록/.test(g.name);
   const key=name=>(name.match(/\d{4}/)||[name.replace(/ (등록|불허|제한)$/,'')])[0];
-  const draw=(list,go=false)=>list.map(({name,matches})=>`<details class="recurring" data-group="${esc(name)}"><summary>${esc(name)} · ${matches.length}곳</summary>${go&&/\d{4}/.test(name)?`<a class="more" href="${esc(route('',{q:key(name)}))}">이 업종 공고 목록에서 보기(마감 포함) ›</a>`:''}${
+  const draw=(list,go=false)=>list.map(({name,matches})=>`<details class="recurring" data-group="${esc(name)}"><summary>${esc(name)} · ${matches.length}곳 ${groupKind(name)}</summary>${go&&/\d{4}/.test(name)?`<a class="more" href="${esc(route('',{q:key(name)}))}">이 업종 공고 목록에서 보기(마감 포함) ›</a>`:''}${
       matches.map(({b,texts})=>`<div><small>${citation(texts.join(' · '))}</small>${requirementLink(b)}</div>`).join('')
     }</details>`).join('');
   const a=groups.filter(license),b=groups.filter(g=>!license(g));
@@ -746,7 +750,7 @@ function qualifications(){
       return `<a class="chart" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b>${kindTag(key)}${badge(st==='확인 필요'?'보유 여부 미입력':st,tone(st))}<small class="how">${esc(fixKind(key)[1])}</small><div class="track"><i class="${tone(st)}" style="width:${list.length*100/(n||1)}%"></i></div><span>${list.length} / ${n}곳</span>${st==='보유'?`<b class="none">보유 중 ›</b>`:gained.length?`<b>갖추면 +${gained.length}곳 ›</b>`:`<b class="none">+0곳 · 다른 조건도 필요 ›</b>`}</a>`;
     })}`;
 }
-const newSource=s=>!!s.added&&(Date.now()-new Date(s.added+'T00:00:00+09:00'))/864e5<7;
+const isNewSource=s=>!!s.added&&Date.now()-new Date(s.added+'T00:00:00+09:00')<7*864e5;
 function sourcesPage(){
   const failures=meta.failed||[],p=params;
   const groups=unique(sources.map(s=>s.group));
@@ -759,13 +763,14 @@ function sourcesPage(){
   const value=s=>order==='checked'?s.checked?.replace(/^(\d{1,2})\/(\d{1,2})$/,(_,m,d)=>(meta.collect_date||today()).slice(0,4)+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0')):s[order];
   const rows=sources.filter(s=>!p.group||s.group===p.group).sort((a,b)=>compare(value(a),value(b))*(p.direction==='desc'?-1:1));
   const requests=[...session.picks].filter(([k])=>k.startsWith('sourceRequest_'));
+  const fresh=sources.filter(isNewSource);
   return title('수집 상태',`등록 ${sources.length}곳 · 최근 성공 ${meta.success_count??'미확인'}곳 · 실패 ${failed}곳 · 확인 기록 없음 ${unrecorded}곳 · ${esc(meta.checked_at||meta.collect_date)}<small>확인 기록 없음은 이번 자동 수집 대상이 아니거나 아직 확인 기록이 없는 곳입니다.</small><small>마지막 확인 날짜는 이전 기록일 수 있습니다.</small>`)+
+    (fresh.length?panel('새로 추가한 출처 '+fresh.length+'곳',fresh.map(s=>`<div class="line">${badge('새 출처 · '+esc(s.added.slice(5).replace('-','/')),'accent')}<div>${link(s.url,s.name+' ↗')}<small> ${esc(s.group)} · ${esc(s.what)}</small></div></div>`).join('')):'')+
     panel('수집 실패 '+failures.length+'곳',failures.map(s=>`<div class="failure"><b>${esc(s.name)}</b>${link(s.url,s.url_label||'원문 열기 ↗')}<small>마지막 성공 ${esc(s.last_ok||'기록 없음')}</small>${s.reason||s.error||s.failure_reason?`<span class="failureReason">${citation(s.reason||s.error||s.failure_reason)}</span>`:`<span class="failureReason">${badge('원인 미기록','warn')} 마지막 시도 ${esc(meta.checked_at||meta.collect_date||'기록 없음')}</span>`}${link(s.url,'원문 바로 열기 ↗','button')}</div>`).join('')||'수집 실패 없음')+
     (write()?panel('출처 요청',btn('+ 출처 요청','request')+requests.map(([k,r])=>`<div class="line">${link(r.url,r.name)} ${admin()?btn(esc(r.state),'request',k):badge(r.state)} ${esc(r.reason)}</div>`).join('')):'')+
-    (sources.some(newSource)?panel('새로 추가한 출처 '+sources.filter(newSource).length+'곳 · 최근 7일',sources.filter(newSource).sort((a,b)=>compare(b.added,a.added)).map(x=>`<div class="line">${badge('NEW '+x.added.slice(5).replace('-','/'),'accent')} ${link(x.url,x.name+' ↗')||esc(x.name)} <small>${esc(x.group)} · ${esc(x.what)}</small></div>`).join('')):'')+
     `<div class="spread actions sourceTools"><h2>전체 출처 · ${rows.length}곳</h2><select id="group" aria-label="분류"><option value="">모든 분류</option>${options(groups,p.group)}</select>${sortSelect}</div>
     <div class="tableWrap"><table class="responsive sources"><thead><tr>${Object.entries(columns).map(([k,v])=>sortedHead(k,order,direction,v,'order')).join('')}</tr></thead><tbody>
-    ${rows.map(s=>`<tr><td>${link(s.url,s.name+' ↗')||esc(s.name)}${newSource(s)?' '+badge('NEW '+s.added.slice(5).replace('-','/'),'accent'):''}</td><td>${esc(s.group)}</td><td>${esc(s.what)}</td><td><span class="phone">마지막 확인&nbsp;</span>${esc(s.checked||'기록 없음')}</td></tr>`).join('')}</tbody></table></div>`;
+    ${rows.map(s=>`<tr><td>${link(s.url,s.name+' ↗')||esc(s.name)}${isNewSource(s)?' '+badge('새 출처','accent'):''}</td><td>${esc(s.group)}</td><td>${esc(s.what)}</td><td><span class="phone">마지막 확인&nbsp;</span>${esc(s.checked||'기록 없음')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function management(){
   if(!admin())return title('관리')+panel('접근 권한','<p>사용자·권한 관리는 관리자만 쓸 수 있어요</p>'+(!session.user?account():''));

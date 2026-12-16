@@ -413,6 +413,54 @@
 "checked": "12/15"
 },
 {
+"name": "인천문화재단 입찰공고",
+"url": "https://www.ifac.or.kr/bbs/list.do?key=m2501152808232&bbsCtgrySn=75",
+"group": "문화재단·진흥원",
+"what": "재단 알림 중 입찰공고 분류",
+"checked": "2026-12-16",
+"added": "2026-12-16"
+},
+{
+"name": "인천광역시의료원 공개입찰",
+"url": "https://www.icmc.or.kr/med_info/med_info9.php?tsort=6&msort=81",
+"group": "대학·병원",
+"what": "공개입찰 공고",
+"checked": "2026-12-16",
+"added": "2026-12-16"
+},
+{
+"name": "인천경제자유구역청(IFEZ) 입찰공고",
+"url": "https://www.ifez.go.kr/main/content/view.do?sn=298",
+"group": "공기업·공공기관",
+"what": "입찰공고(목록은 나라장터 연결)",
+"checked": "2026-12-16",
+"added": "2026-12-16"
+},
+{
+"name": "인천도시공사(iH) 입찰공고",
+"url": "http://www.ih.co.kr/main/customer/notification/procurement01.jsp",
+"group": "공기업·공공기관",
+"what": "입찰공고(목록은 나라장터 연결)",
+"checked": "2026-12-16",
+"added": "2026-12-16"
+},
+{
+"name": "마켓파일럿",
+"url": "https://www.marketpilot.it/procurement/127257",
+"group": "입찰 정보 모음",
+"what": "나라장터 공고 집계(공고번호·마감 교차 확인)",
+"checked": "2026-12-16",
+"added": "2026-12-16"
+},
+{
+"name": "재단법인 바보의나눔 입찰공고",
+"url": "https://babo.or.kr/Info/?idx=175953661&bmode=view",
+"group": "민간·비영리",
+"what": "재단 자체 입찰(영상 콘텐츠·유튜브 운영)",
+"checked": "2026-12-16",
+"added": "2026-12-16"
+},
+{
 "name": "고용노동부",
 "url": "https://www.moel.go.kr/info/govsupport/govsupportcon/govSupportSubView.do?bbs_seq=20251101267",
 "group": "공기업·공공기관",
@@ -823,7 +871,7 @@
 "url": "https://www.ifac.or.kr/bbs/list.do?key=m2501152808232",
 "group": "공기업·공공기관",
 "what": "재단소식(입찰공고 분류 포함)",
-"checked": "12/16"
+"checked": "2026-12-15"
 },
 {
 "name": "인천국제공항공사 공지사항",
@@ -894,29 +942,5 @@
 "group": "지자체",
 "what": "고시공고(용역 전자입찰·소액수의 견적 공고 포함)",
 "checked": "2026-12-15"
-},
-{
-"name": "인천광역시의료원 공개입찰",
-"url": "https://www.icmc.or.kr/med_info/med_info9.php?tsort=6&msort=81",
-"group": "대학·병원",
-"what": "의료원 공개입찰(수의계약공개 별도)",
-"checked": "12/16",
-"added": "2026-12-16"
-},
-{
-"name": "마켓파일럿",
-"url": "https://www.marketpilot.it/procurement/127257",
-"group": "입찰 정보 모음",
-"what": "나라장터 공고 집계(공고번호·마감 교차 확인)",
-"checked": "12/16",
-"added": "2026-12-16"
-},
-{
-"name": "재단법인 바보의나눔 입찰공고",
-"url": "https://babo.or.kr/Info/?idx=175953661&bmode=view",
-"group": "민간·비영리",
-"what": "재단 자체 입찰(영상 콘텐츠·유튜브 운영)",
-"checked": "12/16",
-"added": "2026-12-16"
 }
 ]
