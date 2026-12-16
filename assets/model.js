@@ -142,10 +142,19 @@ export function documents(b,profile){
     }else buf+=ch;
   }
   names.push(buf.trim());
-  return unique(names).filter(n=>!/^공고문 확인 필요$/.test(n)).map(name=>{
+  // A slash can join the last document of one section to the first of the next.
+  // Keep the original checklist key on the leading document for existing picks.
+  let section='';
+  return unique(names).filter(n=>!/^공고문 확인 필요$/.test(n)).flatMap(original=>
+    original.split(/\s*\/\s*(?=\[(?:등록|정량|정성|가격)\])/).map((part,i)=>{
+      const heading=part.match(/^\[(등록|정량|정성|가격)\]\s*/);
+      if(heading)section=heading[1];
+      return {name:part.slice(heading?.[0].length||0),section,source:i?part:original};
+    })
+  ).filter(f=>f.name).map(({name,section,source})=>{
     const auto=profile?.rows?.some(r=>status(r)==='보유'&&['사업자등록증','중소기업_확인서','직접생산확인','법인등기부등본','인감증명서','신용평가등급'].includes(profileKey(r))&&normalize(name).includes(normalize(label(profileKey(r))))&&!/신청서|서약|제안서|일반현황/.test(name));
-    const key='doc_'+encodeURIComponent(name).replaceAll('.','%2E').slice(0,1200);
-    return {name,key,auto,state:auto?'준비됨':b.pick[key]||'미착수',owner:b.pick['who_'+key]||''};
+    const key='doc_'+encodeURIComponent(source).replaceAll('.','%2E').slice(0,1200);
+    return {name,section,key,auto,state:auto?'준비됨':b.pick[key]||'미착수',owner:b.pick['who_'+key]||''};
   });
 }
 export function mergeRows(raw){

@@ -362,3 +362,49 @@ footer .primary{flex:1;min-height:42px}
 
 /* 12/16 02:00 팀장: 조건 요약은 줄임표 없이 전문 줄바꿈 */
 .requirement .reqText{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+
+.bidFacts{display:block;margin-top:4px}
+.bidFacts small{margin-left:5px}
+.recurring{border-bottom:1px solid var(--line);padding:10px 0}
+.recurring>div{padding:10px 0 0 12px}
+.recurring .bidLink{padding-top:3px}
+@media(min-width:1024px){
+  .listing .overview button:last-child{margin-left:auto}
+  .toolbar .conditions{margin:0;min-width:0;flex:1}
+  .toolbar .total{color:var(--sub);white-space:nowrap}
+  .toolbar .total b{font-size:17px;margin:0 5px}
+  .listing .intro{padding:2px 0 7px}
+}
+
+/* 12/16 02:35 팀장: PC 상단 2줄 — 안내·저장·간격·최근 수집을 툴바 줄로 */
+.toolbar .extra{display:flex;align-items:center;gap:12px;margin-left:16px;font-size:var(--small);color:var(--sub);white-space:nowrap}
+.toolbar .extra:empty{display:none}
+.toolbar .extra>span:last-child{color:var(--sub)}
+/* 자격 상세 취득 방법 접기 */
+details.howto>summary{cursor:pointer;color:var(--accent);font-size:var(--small);padding:4px 0 8px}
+.failure .button{margin-top:6px;display:inline-block}
+
+/* 12/16 02:50 팀장: 지난 기한 경고는 글자 폭 알약, 법령 묶음 접기 */
+small.warn{display:inline-block;width:auto;max-width:100%;border-radius:999px;padding:1px 8px;line-height:1.5}
+details.lawGroup>summary{cursor:pointer}
+details.lawGroup>summary h3{display:inline;color:var(--accent)}
+details.lawGroup{border-bottom:1px solid var(--line);padding:10px 0}
+details.lawGroup>summary h3{color:var(--ink)}
+h3.allGroup{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.recurring .more{display:block;padding:8px 0 0 12px;font-size:var(--small)}
+th button.active{font-weight:700}
+th .unsort{display:inline-block;margin-left:2px;padding:0 5px;border-radius:999px;background:var(--line,#ddd);font-size:.8em}
+/* v5.10 자격 행: 이름·해결 종류·보유 상태 / 방법 / 막대 / 건수·효과 */
+a.chart,a.chart.publicQual{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"name kind . st" "how how how how" "bar bar bar bar" "cnt gain gain gain";gap:6px 8px;align-items:center;font-size:var(--small)}
+a.chart.chart.chart>b:first-child{grid-area:name;font-size:15px}
+a.chart.chart.chart>.kind{grid-area:kind}
+a.chart.chart.chart>.badge{grid-area:st;justify-self:end}
+a.chart.chart.chart>.how{grid-area:how;color:var(--sub)}
+a.chart.chart.chart>.track{grid-area:bar}
+a.chart.chart.chart>span:not(.kind):not(.badge){grid-area:cnt}
+a.chart.chart.chart>b:last-child{grid-area:gain;justify-self:end;text-align:right}
+a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
+.kind{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.k-reg{color:#2563eb}.k-doc{color:#0f8a5f}.k-exp{color:#9a6700}.k-res{color:#7c3aed}.k-cond{color:var(--sub)}.k-no{color:#c2410c}
+[data-theme=dark] .k-reg{color:#7aa7ff}[data-theme=dark] .k-doc{color:#4cd69a}[data-theme=dark] .k-exp{color:#f0c060}[data-theme=dark] .k-res{color:#b69cff}[data-theme=dark] .k-no{color:#ff8a5c}
+.kindLine{margin:-4px 0 12px;color:var(--sub);font-size:var(--small)}

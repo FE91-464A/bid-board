@@ -22,6 +22,7 @@ const num=v=>v?.toMillis?.()||Number(v)||Date.parse(v)||0;
 const recent=t=>{const min=Math.max(0,Math.floor((Date.now()-num(t))/60000));return min<1?'방금':min<60?min+'분 전':min<1440?Math.floor(min/60)+'시간 전':day(num(t))};
 const editLine=p=>p.updatedAt?`<small>최근 편집 ${esc(p.updatedName||'담당자')} · ${recent(p.updatedAt)}</small>`:'';
 let firstVisit=true;
+const wide=matchMedia('(min-width: 1024px)');
 const media=matchMedia('(max-width: 780px)'), system=matchMedia('(prefers-color-scheme: dark)');
 let session={picks:new Map()},data=[],bids=[],sources=[],meta={},guide={},page='',id='',params={},visible=[],loaded=false;
 let handleForm,noticeAction,toastAction,timer,activeSheet='',origin='',lastScroll=new Map(),loggedIn=false;
@@ -126,7 +127,8 @@ const gaps=b=>b.check?.result==='진행 가능'?0:b.check?.gapCount||-1;
 const omitTypes={'직접생산':/^직접생산/,'업종코드':/^업종/,'법인':/^법인/};
 const generic=k=>['기타','업종_기타','기타 업종'].includes(k);
 const specificFirst=(a,b)=>Number(generic(a))-Number(generic(b));
-const keysOf=b=>unique(b.req.map(r=>r.key)).sort(specificFirst);
+const keyRank=k=>/^업종_/.test(k)||k==='기타 업종'?0:k==='기타'?2:1;
+const keysOf=b=>unique(b.req.map(r=>r.key)).sort((a,c)=>keyRank(a)-keyRank(c));
 const matchQuery=(b,q)=>!q||[b.title,b.org,b.work,b.bid_no,b.source,b.conds,...b.req.map(x=>label(x.key)+' '+x.detail)].some(t=>normalize(t).includes(normalize(q)));
 function matches(b,p){
   if(!matchQuery(b,p.q)||p.org&&normalize(b.org)!==normalize(p.org)||p.source&&p.source!==b.source)return false;
@@ -170,7 +172,7 @@ function sortUI(){
     .flatMap(key=>[[key,natural(key)],[key,opposite(natural(key))]]);
   openSheet('정렬',`<small>누르면 바로 바뀜 · 값 미확인 공고는 항상 맨 뒤</small><div class="sortList">${options.map(([key,dir],i)=>{
     const on=k===key&&d===dir;
-    return btn(sortText(key,dir)+(i?'':' · 기본')+(on?' ✓':''),'chooseSort',key+'|'+dir,'text',`aria-pressed="${on}"`);
+    return btn(sortText(key,dir)+(i?'':' · 기본')+(on?(i?' ✓ (다시 누르면 해제)':' ✓'):''),'chooseSort',key+'|'+dir,'text',`aria-pressed="${on}"`);
   }).join('')}</div>`,null,'','sort');
 }
 const multiKeys=['cat','region','result','omit'];
@@ -183,15 +185,22 @@ function applied(){
 }
 const withoutFilters=p=>Object.fromEntries(Object.entries(p).filter(([k])=>!filteredKeys.includes(k)));
 const pairs=p=>filteredKeys.flatMap(k=>values(p,k).map(v=>[k,v]));
-function filterSummary(p){
+function filterSummary(p,total,extra=''){
   const chips=pairs(p);
   const parts=chips.map(([k,v],i)=>{
     const text=({due:v==='열림'?'마감 전만':v,fresh:'새 공고',star:'찜',shoot:'촬영 위주',gap:['지금 가능','하나 부족','둘 이상 부족'][v],period:v+'일',min:'최소 '+v+'만',max:'최대 '+v+'만',omit:v+' 제외',requires:label(v)})[k]||v;
     return `<span class="condition"><span>${chips[i-1]?.[0]===k?(k==='omit'?'및':'또는'):'·'}</span>${btn('<span>'+esc(text)+'</span> ✕','remove',i,'chip active')}</span>`;
   });
-  return `<div class="toolbar row">${btn('필터'+(chips.length?' '+chips.length:'')+' ▾','filter','',chips.length?'chip active':'chip')}
-    ${btn('정렬: '+sortText(...currentSort(p))+' ▾','sort','','chip')}${!chips.length&&media.matches?`<b class="count">${visible.length}건</b>`:''}</div>
-    ${!chips.length&&media.matches?'':`<div class="conditions"><b>${visible.length}건</b>${chips.length?parts.join('')+btn('','filter','','text moreFilters','hidden')+btn('필터 모두 해제','clearFilters','','text'):'<span>· 모든 공고</span>'}</div>`}`;
+  const buttons=btn('필터'+(chips.length?' '+chips.length:'')+' ▾','filter','',chips.length?'chip active':'chip')+
+    (()=>{const [k,d]=currentSort(p),custom=!(k==='deadline'&&d==='asc');
+      return btn('정렬: '+sortText(k,d)+' ▾','sort','',custom?'chip active':'chip')+(custom?btn('정렬 해제 ✕','chooseSort','deadline|asc','chip','aria-label="정렬 해제"'):'');})();
+  const count=`<b class="count">${visible.length}건</b>`;
+  const conditions=chips.length?parts.join('')+btn('','filter','','text moreFilters','hidden')+btn('필터 모두 해제','clearFilters','','text'):'<span>· 모든 공고</span>';
+  if(wide.matches&&!media.matches)return `<div class="toolbar row">${buttons}
+    ${chips.length?'<div class="conditions">'+conditions+'</div>':''}<span class="extra">${extra}</span>${count}<span class="total">${total}</span></div>`;
+  const compact=!chips.length&&media.matches;
+  return `<div class="toolbar row">${buttons}${compact?count:''}</div>
+    ${compact?'':`<div class="conditions"><b>${visible.length}건</b>${conditions}</div>`}`;
 }
 // Keep the clear action reachable even with many selected provinces.
 function fitConditions(){
@@ -297,12 +306,29 @@ function due(b,full=false){
 function flags(b){
   return (fresh(b)&&params.sort!=='first'?badge('NEW','accent'):'')+(b.change?badge(b.notice_change||'변경','warn'):'')+(b.duplicate?badge('중복 가능','warn'):'');
 }
+const chipLabel=(b,k)=>{
+  if(k==='기타'){
+    const texts=b.req.filter(r=>r.key===k).map(r=>String(r.detail||'').replace(/\s/g,''));
+    const hits=recurringPatterns.filter(([,re])=>texts.some(t=>re.test(t))).map(([n])=>n);
+    return hits.length?hits[0]+(texts.length>1?' 외 '+(texts.length-1):''):label(k);
+  }
+  if(k!=='업종_기타'&&k!=='기타 업종')return label(k);
+  for(const r of b.req.filter(r=>r.key===k)){
+    const d=String(r.detail||'').replace(/\*/g,'').trim();
+    const m=d.match(/([가-힣]{2,15}(?:업|서비스|회사|사업자|분야|디자인|잡지|출판사))\s*[\[(]?\s*(?:업종코드\s*:?\s*)?(\d{4})/)||d.match(/([가-힣]+)\((\d{4})\)/);
+    if(m)return m[1]+' '+m[2];
+    const n=d.match(/^(\d{4})\s*([가-힣]{2,12}업)/);
+    if(n)return n[2]+' '+n[1];
+    if(d.length<=14)return d;
+  }
+  return label(k);
+};
 function eligibility(b,phone=false){
   const c=b.check;
   if(!b.req.length&&!b.pick.override)return (c?badge('확인 필요','warn'):'')+badge('요구 조건 정리 중');
   if(!c){
-    const keys=keysOf(b),max=Math.min(2,keys.filter(k=>!generic(k)).length||1);
-    return keys.slice(0,max).map(k=>badge(label(k))).join(' ')+(keys.length>max?`<small>+${keys.length-max}</small>`:'');
+    const keys=keysOf(b),max=Math.min(2,keys.filter(k=>keyRank(k)<2).length||1);
+    return keys.slice(0,max).map(k=>badge(chipLabel(b,k))).join(' ')+(keys.length>max?`<small>+${keys.length-max}</small>`:'');
   }
   return badge(c.result+(b.pick.override?' · 보정':''),tone(c.result))+(c.result!=='진행 가능'?[...c.pending].sort(specificFirst).slice(0,phone?1:2).map(k=>`<a class="reason" href="${esc(qualURL(k))}">${esc(label(k))}</a>`).join(' ')+(c.pending.length>(phone?1:2)?`<small>+${c.pending.length-(phone?1:2)}</small>`:''):'');
 }
@@ -322,39 +348,42 @@ function listRow(b,phone){
     <td class="due">${due(b)}</td><td>${original(b,sourceName(b)+' ↗')}${star(b)}</td></tr>`;
 }
 function sortedHead(key,sort,dir,text=sortLabel(key),act='sortBy'){
-  return `<th aria-sort="${key===sort?(dir==='desc'?'descending':'ascending'):'none'}">${btn(text+(key===sort?(dir==='desc'?' ▼':' ▲'):' ↕'),act,key,'text')}</th>`;
+  const on=key===sort,reset=on&&act==='sortBy'&&!(sort==='deadline'&&dir==='asc');
+  return `<th aria-sort="${on?(dir==='desc'?'descending':'ascending'):'none'}">${btn(text+(on?(dir==='desc'?' ▼':' ▲'):' ↕')+(reset?' <span class="unsort">✕</span>':''),act,key,on?'text active':'text',reset?'title="다시 누르면 정렬 해제"':'')}</th>`;
 }
 function board(){
   const p=applied(),[sort,dir]=currentSort(p),phone=media.matches;
   visible=listFor('',p);
   const active=pairs(p);
-  const chip=(title,path,target,on)=>{
+  const chip=(title,path,target,on,offPath=page,off=null)=>{
     const filters=cats[path]?{...target,cat:cats[path]}:target;
-    return [title,bids.filter(b=>matches(b,filters)).length,route(path,target),on];
+    return [title,bids.filter(b=>matches(b,filters)).length,on&&off?route(offPath,off):route(path,target),on,on&&off];
   };
   const items=[
     chip('전체','',withoutFilters(p),!page&&!active.length),
-    chip('오늘 마감',page,{...p,due:'오늘'},p.due==='오늘'),
-    chip('이번 주',page,{...p,due:'이번 주'},p.due==='이번 주')
+    chip('오늘 마감',page,{...p,due:'오늘'},p.due==='오늘',page,{...p,due:''}),
+    chip('이번 주',page,{...p,due:'이번 주'},p.due==='이번 주',page,{...p,due:''})
   ];
-  if(seen())items.push(chip('새 공고',page,{...p,fresh:1},p.fresh));
-  if(canCompare())items.push(chip('진행 가능',page,{...p,result:'진행 가능'},p.result==='진행 가능'));
-  for(const [k,t] of Object.entries(cats))items.push(chip(t,k,{...p,cat:''},values(p,'cat').includes(t)));
-  items.push(chip('마감됨',page,{...p,due:'마감됨'},p.due==='마감됨'));
+  if(seen())items.push(chip('새 공고',page,{...p,fresh:1},p.fresh,page,{...p,fresh:''}));
+  if(canCompare())items.push(chip('진행 가능',page,{...p,result:'진행 가능'},p.result==='진행 가능',page,{...p,result:''}));
+  for(const [k,t] of Object.entries(cats))items.push(chip(t,k,{...p,cat:''},values(p,'cat').includes(t),'',{...params,cat:''}));
+  items.push(chip('마감됨',page,{...p,due:'마감됨'},p.due==='마감됨',page,{...p,due:''}));
   if(phone){
     const order=['전체','사진','영상','행사','오늘 마감','이번 주','마감됨'];
     const index=t=>order.includes(t)?order.indexOf(t):order.length;
     items.sort(([a],[b])=>index(a)-index(b));
   }
-  const overview=items.map(([t,num,u,on])=>`<a class="chip ${on?'active':''}" href="${esc(u)}">${t} <b>${num}</b></a>`).join('');
+  const overview=items.map(([t,num,u,on,undo])=>`<a class="chip ${on?'active':''}" href="${esc(u)}" ${on?'aria-current="true"':''} ${undo?'title="다시 누르면 해제"':''}>${t} <b>${num}</b>${undo?' <span class="unsort">✕</span>':''}</a>`).join('');
   const login=!session.user?'':!authorized()?(session.role==='pending'?'승인 대기 · 관리자에게 권한 요청':'권한 확인 중…'):!session.profile?'회사 자격 공유 대기':btn('내 담당 '+bids.filter(myBid).length+'건','mine','','text');
   const welcome=!read('intro')&&firstVisit?`<span>사진·영상·행사 · 신청은 원문에서</span>${btn('×','intro','','text','aria-label="안내 닫기"')}`:'';
   const pin=read('pin');
+  const introBody=`${p.q?btn('검색 '+esc(p.q)+' ✕','clearQuery','','chip active'):''}${login}${welcome} ${btn(pin===here()?'저장 해제':'이 조건 저장','pin','','text')}${pin&&pin!==here()&&pin.startsWith('#/')?`<a href="${esc(pin)}">저장한 조건</a>`:''}
+    ${btn(p.density?'기본 간격':'여유 간격','density','','text desktop')} <span>최근 수집 ${esc(meta.checked_at||meta.collect_date||meta.updated)}</span>`;
+  const introWide=wide.matches&&!media.matches;
   const priced=visible.filter(b=>Number.isFinite(b.cost));
-  const controls=`<div class="overview strip">${overview}<span class="total">지금 보는 ${visible.length}건 금액 합계 <b>${money(priced.reduce((v,b)=>v+b.cost,0))}</b> <small>(금액 확인된 ${priced.length}건)</small></span>${btn(seen()?'여기까지 봤음 갱신':'여기까지 봤음','seen','','chip')}</div>
-    ${filterSummary(p)}
-    <div class="intro strip">${p.q?btn('검색 '+esc(p.q)+' ✕','clearQuery','','chip active'):''}${login}${welcome} ${btn(pin===here()?'저장 해제':'이 조건 저장','pin','','text')}${pin&&pin!==here()&&pin.startsWith('#/')?`<a href="${esc(pin)}">저장한 조건</a>`:''}
-    ${btn(p.density?'기본 간격':'여유 간격','density','','text desktop')} <span>최근 수집 ${esc(meta.checked_at||meta.collect_date||meta.updated)}</span></div>`;
+  const total=`금액 합계 <b>${money(priced.reduce((v,b)=>v+b.cost,0))}</b> <small>(금액 확인된 ${priced.length}건)</small>`;
+  const controls=`<div class="overview strip">${overview}${wide.matches&&!phone?'':`<span class="total">지금 보는 ${visible.length}건 ${total}</span>`}${btn(seen()?'여기까지 봤음 갱신':'여기까지 봤음','seen','','chip')}</div>
+    ${introWide?filterSummary(p,total,introBody):filterSummary(p,total)+'<div class="intro strip">'+introBody+'</div>'}`;
   if(!visible.length){
     const hidden=bids.filter(b=>matchQuery(b,p.q)).length;
     return controls+info('조건에 맞는 공고 0건 · 위 ✕로 하나씩 빼 보세요'+(hidden&&active.length?`<p>숨겨진 공고 ${hidden}건</p>`:'')+(meta.failed?.length?`<p><a href="#/sources">수집 실패 ${meta.failed.length}곳 · 누락 가능 ›</a></p>`:''));
@@ -367,6 +396,28 @@ function board(){
     <thead><tr>${Object.keys(sortNames).slice(0,-1).map(k=>sortedHead(k,sort,dir)).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`);
 }
 
+const fixKinds={
+  '업종_9901_9999':['업종 추가·등록','사업자등록증 업종 추가 → 나라장터 업종 등록','reg'],
+  '업종_3230':['신고·등록','독립제작사 신고 → 나라장터 업종 등록','reg'],
+  '업종_3244':['신고·등록','영상물제작업 신고 → 나라장터 업종 등록 · 접은 일이라 자동 불가','no'],
+  '업종_기타':['업종 추가·등록','공고에 적힌 업종을 사업자등록·나라장터에 추가','reg'],
+  '직접생산확인':['인증 신청','공공구매종합정보망 신청 · 현장 실사 · 자동 불가 규칙','no'],
+  '중소기업_확인서':['서류 발급','중소기업현황정보시스템 온라인 발급','doc'],
+  '사업자등록증':['서류 발급','홈택스 발급','doc'],
+  '인감증명서':['서류 발급','주민센터·정부24 발급','doc'],
+  '법인등기부등본':['서류 발급','법인만 해당 · 인터넷등기소','doc'],
+  '신용평가등급':['평가 신청','신용평가기관 신청 · 유료','doc'],
+  '유사실적':['실적 증명','지난 계약 발주처에서 실적증명서 발급 · 없으면 쌓아야 함','exp'],
+  '인력_요건':['인력 확보','공고가 정한 자격·경력 인력 증빙','res'],
+  '장비_요건':['장비 확보','공고가 정한 장비 보유·임차 증빙','res'],
+  '지역_제한':['소재지 조건','회사 소재지로만 판단 · 서류로 못 채움','cond'],
+  '공동수급_불허':['참가 방식 조건','단독으로 내면 됨 · 준비물 없음','cond'],
+  '현장설명회_필참':['일정 참석','설명회 날짜에 참석','cond'],
+  '법인_한정':['법인 전환','개인사업자는 참가 불가','no'],
+  '기타':['공고별 확인','공고마다 내용이 달라 상세에서 확인','cond']
+};
+const fixKind=key=>fixKinds[key]||fixKinds[String(key).replace(/^업종_.*/,'업종_기타')]||['공고별 확인','상세에서 확인','cond'];
+const kindTag=key=>{const [t,how,c]=fixKind(key);return `<span class="kind k-${c}" title="${esc(how)}">${esc(t)}</span>`};
 function statsFor(key){
   const list=available().filter(b=>keysOf(b).includes(key));
   const hypothetical={...session.profile,region:key==='지역_제한'?'':session.profile?.region,rows:[...(session.profile?.rows||[]).filter(r=>profileKey(r)!==key),{key,status:'보유'}]};
@@ -395,7 +446,7 @@ function checkBlock(b){
     const keys=unique(rows.map(r=>r.key)).sort(specificFirst);
     const tags=keys.map(k=>{
       const r=rows.filter(x=>x.key===k).sort((a,b)=>b.score-a.score)[0];
-      const state=c?['✓','?','✕'][r.score]+' '+esc(label(k))+' · '+esc(r.current):esc(label(k));
+      const state=c?['✓','?','✕'][r.score]+' '+esc(chipLabel(b,k))+' · '+esc(r.current):esc(chipLabel(b,k));
       return `<a class="badge ${c?'mark'+r.score:'accent'}" href="${esc(qualURL(k))}">${state} ›</a>`;
     }).join('');
     const description=unique(rows.map(r=>cleanText(r.detail))).join(' · ')||'세부 조건은 원문 인용에서 확인하세요.';
@@ -417,7 +468,7 @@ function fileList(b,only=false,list=only?b.left:b.files){
     ${!authorized()?'':write()&&!f.auto?btn(esc(f.state)+' ▾','file',b.id+'|'+f.key,'chip '+(f.state==='완료'?'ok':'')):badge(f.state,f.auto||f.state==='완료'?'ok':'')}</div>`).join('')||
     (b.files.length?'준비할 서류가 없습니다.':'서류 목록 미수집 · '+original(b,'첨부 확인 ↗'));
 }
-function timeline(b){
+function timeline(b,rows=submissionRows(b)){
   const slots=new Map();
   for(const e of [...b.events,b.due].filter(Boolean).sort((a,b)=>a.at-b.at)){
     const key=e.date+e.clock;
@@ -427,24 +478,39 @@ function timeline(b){
     slot.first ||= e===b.safe;
   }
   const groups=[...slots.values()],unknown=[];
+  const price=/가격|견적|^(?:전자)?입찰서/;
+  const electronic=rows.filter(row=>/가격\s*(?:입찰|제안)|견적서|입찰서/.test(row)&&/ · 전자(?:\(나라장터\))?$/.test(row));
+  // A multi-day electronic bid sometimes ends at a generic "제출" event.
+  for(const slot of groups){
+    if(slot.kinds.includes('제출')&&!slot.kinds.some(k=>price.test(k))&&
+       electronic.some(row=>slot.clock&&row.startsWith(shortDate(slot)+' '+slot.clock+' '))){
+      slot.kinds=slot.kinds.map(k=>k==='제출'?'가격입찰':k);
+    }
+  }
   // Count distinct stages even when several share a timestamp.
   const stages=groups.flatMap(slot=>{
     const names=slot.kinds.filter(k=>/제출|서류|제안서|입찰서|가격입찰|견적|실적 증명/.test(k));
     const specific=names.filter(k=>!['제출','제안서','가격입찰'].includes(k));
     return (specific.length?specific:names).map(name=>({slot,name}));
   });
-  const combined=stages.find(t=>/참가서류·제안서/.test(t.name));
-  // A date-only placeholder for the same deadline adds no separate task.
-  const soleCombined=combined&&stages.every(t=>t===combined||
-    (t.name==='제출'&&!t.slot.clock&&t.slot.date===combined.slot.date));
-  const fallback=soleCombined?combined.slot:stages.length===1&&!b.conflict?stages[0].slot:null;
+  const papers=stages.filter(t=>!electronic.length||!price.test(t.name)||/·.*(?:서류|제안서)|(?:서류|제안서).*·/.test(t.name));
+  // Ignore a date-only duplicate of a timed receipt on the same day.
+  const distinct=papers.filter(t=>t.name!=='제출'||t.slot.clock||
+    !papers.some(x=>x.slot.clock&&x.slot.date===t.slot.date&&x.name!=='제출'));
+  const sole=distinct.length===1?distinct[0]:null;
+  const fallback=sole&&(!b.conflict||electronic.length||/참가서류·제안서/.test(sole.name))?sole.slot:
+    stages.length===1&&!b.conflict?stages[0].slot:null;
   for(const f of b.files){
-    const type=/실적증명/.test(f.name)?/실적.*(?:증명|도착)/:/가격|견적/.test(f.name)?/가격|견적/:/제안서|발표자료|USB/.test(f.name)?/제안서/:/참가신청|위임장|인감|사업자등록/.test(f.name)?/참가서류|참가신청|입찰서류/:null;
+    const type=f.section==='가격'?price:f.section==='등록'?/참가서류|참가신청|입찰서류/:
+      f.section?/제안서/:/실적증명/.test(f.name)?/실적.*(?:증명|도착)/:/가격|견적/.test(f.name)?/가격|견적/:/제안서|발표자료|USB/.test(f.name)?/제안서/:/참가신청|위임장|인감|사업자등록/.test(f.name)?/참가서류|참가신청|입찰서류/:null;
     const matches=type?groups.filter(g=>g.kinds.some(k=>type.test(k))):[];
-    const slot=matches.length===1?matches[0]:!matches.length?fallback:null;
+    const slot=matches.length===1?matches[0]:!matches.length&&f.section!=='가격'?fallback:null;
     (slot?slot.files:unknown).push(f);
   }
-  const docs=list=>list.length?`<details><summary>제출물 ${list.length}개 · ${list.slice(0,2).map(f=>citation(f.name)).join(', ')}${list.length>2?' 외':''}</summary>${fileList(b,false,list)}</details>`:'';
+  const docs=list=>unique(list.map(f=>f.section||'제출물')).map(title=>{
+    const files=list.filter(f=>(f.section||'제출물')===title);
+    return `<details><summary>${esc(title)} ${files.length}개 · ${files.slice(0,2).map(f=>citation(f.name)).join(', ')}${files.length>2?' 외':''}</summary>${fileList(b,false,files)}</details>`;
+  }).join('');
   return (b.conflict?'<p class="urgent">날짜 충돌 · 이른 기한 기준으로 표시합니다. 원문을 확인하세요.</p>':'')+
     `<ol class="timeline">${groups.map(g=>{
       const names=g.kinds.filter(k=>g.kinds.length===1||!['제출','등록','제안서'].includes(k)||!g.kinds.some(x=>x!==k&&x.includes(k)));
@@ -523,13 +589,15 @@ function channels(source){
 }
 function bidDetail(b){
   const from=backURL(),view=parse(from);
-  const related=view.page==='qual'&&canCompare()?statsFor(view.id):null;
-  const seq=related?(view.params.assume?related.gained:related.list):view.page==='progress'?progressRows(view.params):listFor(view.page,view.params);
+  const related=view.page==='qual'&&view.id?qualificationBids(view.id):null;
+  const seq=related?(canCompare()&&view.params.assume?related.gained:related.all):view.page==='progress'?progressRows(view.params):listFor(view.page,view.params);
   const i=seq.findIndex(x=>x.id===b.id);
   const next=(n,t)=>i>=0&&seq[i+n]?`<a href="${esc(detailURL(seq[i+n],from))}">${t}</a>`:`<span class="muted">${t}</span>`;
   const s=submission(cleanText(b.deadline_text).replaceAll('–','~')),p=b.pick;
   const place=s.place||submission(cleanText(b.docs)).place;
-  const methods=submissionRows(b).map(row=>'<div class="submissionRow">'+esc(row)+'</div>').join('')+
+  const rows=submissionRows(b);
+  const hours=unique(rows.map(row=>row.match(/(?:\d{1,2}\/\d{1,2}\s+)?\d{1,2}:\d{2}\s*[~–∼-]\s*\d{1,2}:\d{2}/)?.[0])).join(' · ');
+  const methods=rows.map(row=>'<div class="submissionRow">'+esc(row)+'</div>').join('')+
     (s.no.length?'<small>'+esc(s.no.join('·'))+' 불가</small>':'')+
     (place?'<small>장소 · '+esc(place)+'</small>':'');
   const summary=panel('판단 요약',`
@@ -546,11 +614,11 @@ function bidDetail(b){
     <div class="heading"><h1>${esc(b.title)}</h1><p>${esc([b.org,b.tags.join('·'),sourceName(b)].join(' · '))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</p></div>
     <div class="detailGrid">${summary}<div class="detailBody">
     ${checkBlock(b)}
-    ${panel('일정·제출물',timeline(b))}
+    ${panel('일정·제출물',timeline(b,rows))}
     ${panel('작업 내용',`<p>${esc(b.work)||'과업지시서 확인 필요'}</p>${line('금액',esc(b.amount))}${line('건당 단가·산식',citation(b.unit)||original(b,'첨부 확인 ↗'))}`)}
-    ${panel('제출 방법',methods+(place?btn('주소 복사','copy',place,'text'):'')+line('접수 시간',esc(s.hours))+line('제외 시간',esc(s.except)||'별도 표기 미확인')+line('도착 기준',esc(s.arrival))+line('지참물',original(b,'원문 확인 ↗')))}
+    ${panel('제출 방법',methods+(place?btn('주소 복사','copy',place,'text'):'')+line('접수 시간',esc(hours||s.hours))+line('제외 시간',esc(s.except)||'별도 표기 미확인')+line('도착 기준',esc(s.arrival))+line('지참물',original(b,'원문 확인 ↗')))}
     ${authorized()?panel('진행 기록',line('담당',esc(p.owner||'미지정'))+line('단계',esc(b.stage))+(b.stage==='패스'&&write()?line('패스 이유',esc(p.pass_reason||'미입력')):'')+line('접수 증빙',esc(p.receipt||'미입력'))+line('결과',esc(p.result||'미입력'))+line('낙찰가',p.winPrice?Number(p.winPrice).toLocaleString()+'원':'미입력')+(write()?btn('기록 편집','stage',b.id):'')+(b.closed?link('https://www.g2b.go.kr/','나라장터 개찰결과 조회 ↗'):'')+editLine(p)):''}
-    ${panel('출처·정정 이력',`<p>${esc(b.bid_no)} · 확인 등급 ${esc(b.grade||'미기재')} · 최초 수집 ${esc(b.first_seen?.slice(0,10))}</p>
+    ${panel('출처·정정 이력',`<p>${esc(b.bid_no)}${b.grade?' · 확인 등급 '+esc(b.grade):''} · 최초 수집 ${esc(b.first_seen?.slice(0,10))}</p>
       ${b.refs.map(r=>link(r.link,r.source+' ↗')||esc(r.source)).join(' · ')} ${flags(b)}
       ${b.related?`<a href="${esc(route('bid/'+enc(b.related),{from}))}">연관 공고 ›</a>`:''}
       ${(b.changes||[]).map(x=>line(esc(fieldName(x.key,b)),esc(describe(x.before))+' → '+esc(describe(x.after))+' · '+esc(x.at.slice(0,10)))).join('')}
@@ -579,28 +647,83 @@ function progress(){
 }
 const profileRow=k=>session.profile?.rows?.find(r=>profileKey(r)===k)||{};
 const allKeys=()=>unique([...bids.flatMap(keysOf),...(session.profile?.rows||[]).map(profileKey),'사업자등록증','법인등기부등본','인감증명서','신용평가등급']);
+function qualificationBids(key){
+  const matches=b=>keysOf(b).includes(key);
+  const stats=canCompare()?statsFor(key):{list:available().filter(matches)};
+  const byDue=list=>[...list].sort((a,b)=>Number(missing(a,'deadline'))-Number(missing(b,'deadline'))||Number(a.closed)-Number(b.closed)||compare(fieldsForSort(a).deadline,fieldsForSort(b).deadline)||compare(a.title,b.title));
+  return {...stats,all:byDue(stats.list).concat(byDue(bids.filter(b=>b.closed&&matches(b))))};
+}
+function requirementLink(b,extra=''){
+  const cost=b.cost==null?'금액 확인 필요':amountText(b);
+  return `<div class="line bidLink"><div><a href="${esc(detailURL(b))}">${esc(b.title)}</a>
+    <small class="bidFacts">${esc(category(b))} · ${esc(cost)} · ${due(b)}</small></div>${extra}</div>`;
+}
+const recurringPatterns=[
+  ['나라장터 입찰참가자격 등록',/(나라장터|국가종합전자조달시스템|조달청|G2B).{0,30}?(?:참가(?:자격)?등록|참가및나라장터이용등록)|^나라장터등록/i],
+  ['나라장터 이용자 등록',/(나라장터|국가종합전자조달시스템|조달청|G2B).*이용(?:자)?등록/i],
+  ['광고대행업 9902',/광고대행업|\b9902\b/],
+  ['지방계약법 시행령 제13조',/지방계약법시행령제?13조/],
+  ['국가계약법 시행령 제12조',/국가계약법시행령제?12조/],
+  ['부정당업자 제한',/부정당업/],
+  ['조세포탈 제한',/조세포탈/],
+  ['휴폐업·영업정지 제한',/휴폐업|휴업|폐업|업무정지|영업정지/],
+  ['국세·지방세 납부',/국세.*지방세|지방세.*국세/],
+  ['공동수급 5개사 이하·지분 10% 이상',/대표사포함5(?:개사|인)이하.*지분10%이상/],
+  ['공동수급 구성원 전원 자격 충족',/공동.*(?:구성원|업체)모두(?:입찰)?(?:참가)?자격충족/],
+  ['특별법인의 중소기업·소기업 간주',/(?:중소기업|소기업).*간주.*특별법인/],
+  ['비영리법인 참여 예외',/비영리법인.*(?:예외|참가가능)/],
+  ['하도급 불허',/하도급.*(?:불허|금지|불가)/],
+  ['입찰보증 5%',/5%.*보증|보증보험.*5%/],
+  ['디지털콘텐츠개발서비스 1469',/디지털콘텐츠개발서비스|\b1469\b/],
+  ['산업디자인전문회사',/산업디자인전문회사/],
+  ['판로지원법 제8조의2',/(판로지원법|판로지원에관한법률)제?8조의2/]
+];
+function recurringGroups(){
+  const list=available();
+  return recurringPatterns.map(([name,pattern])=>{
+    const matches=list.flatMap(b=>{
+      const texts=unique(b.req.filter(r=>generic(r.key)).map(r=>r.detail)
+        .filter(t=>t&&pattern.test(t.replace(/\s/g,''))));
+      return texts.length?[{b,texts}]:[];
+    });
+    return {name,matches};
+  }).filter(g=>g.matches.length>=3).sort((a,b)=>b.matches.length-a.matches.length);
+}
+function recurringView(){
+  const groups=recurringGroups();
+  if(!groups.length)return '';
+  const license=g=>/\d{4}|전문회사|입찰참가자격 등록|이용자 등록/.test(g.name);
+  const key=name=>(name.match(/\d{4}/)||[name.replace(/ (등록|불허|제한)$/,'')])[0];
+  const draw=(list,go=false)=>list.map(({name,matches})=>`<details class="recurring" data-group="${esc(name)}"><summary>${esc(name)} · ${matches.length}곳</summary>${go&&/\d{4}/.test(name)?`<a class="more" href="${esc(route('',{q:key(name)}))}">이 업종 공고 목록에서 보기(마감 포함) ›</a>`:''}${
+      matches.map(({b,texts})=>`<div><small>${citation(texts.join(' · '))}</small>${requirementLink(b)}</div>`).join('')
+    }</details>`).join('');
+  const a=groups.filter(license),b=groups.filter(g=>!license(g));
+  return '<small>열린 공고 기준 · 선택 요건 포함 · 한 공고가 여러 조건에 해당할 수 있습니다.</small>'+
+    (a.length?'<h3>업종·등록 (갖춰야 하는 것)</h3>'+draw(a,true):'')+(b.length?`<details class="lawGroup"><summary><h3>법령·계약 조건 ${b.length}가지</h3></summary>${draw(b)}</details>`:'')+'<h3 class="allGroup">원래 분류별 전체</h3>';
+}
 function frequencyPanels(rows,draw){
   const known=rows.filter(r=>!generic(r.key)),other=rows.filter(r=>generic(r.key));
   return panel('조건별 요구 빈도',known.map(draw).join('')||info('표시할 요구 조건이 없습니다.'))+
-    (other.length?panel('분류 안 된 조건',other.map(draw).join('')):'');
+    (other.length?panel('분류 안 된 조건',recurringView()+other.map(draw).join('')):'');
 }
 function qualifications(){
   const compareCompany=canCompare();
   const list=available(),n=list.length;
   if(id){
-    const {list:required,gained}=compareCompany?statsFor(id):{list:list.filter(b=>keysOf(b).includes(id))};
+    const {list:required,gained,all}=qualificationBids(id);
     const row=compareCompany?profileRow(id):null;
     const assume=compareCompany&&params.assume;
-    const shown=assume?gained:required;
+    const shown=assume?gained:all;
     const g=Array.isArray(guide)?guide.find(x=>x.key===id):guide[id];
     const official=/직접생산/.test(id)?['https://www.smpp.go.kr/','공공구매종합정보망']:/중소기업/.test(id)?['https://sminfo.mss.go.kr/','중소기업현황정보시스템']:/사업자등록/.test(id)?['https://www.hometax.go.kr/','국세청 홈택스']:['https://www.g2b.go.kr/','나라장터'];
     const caution=['C','D'].includes(g?.grade);
-    const details=g?(caution?'<p class="warn">참고 자료 · 공식 기관에서 다시 확인 필요</p>':'')+Object.entries(g).filter(([k])=>!['key','note','memo','file','path','grade'].includes(k)).map(([k,v])=>line(esc(({name:'자격명',org:'기관',apply:'신청 경로',valid:'유효기간',solo:'개인사업자',link:'공식 출처',agency:'기관',cost:'비용',period:'기간',method:'신청',documents:'서류',url:'원문',validity:'유효기간',requirements:'요건'})[k]||k),link(v,'공식 안내 ↗')||esc(describe(v).replaceAll('[모름]','기관 확인 필요')))).join(''):'취득 방법 정리 중';
-    return `<div class="narrow">${back('← 돌아가기')}${title(esc(label(id)),'열린 공고 '+n+'곳 중 '+required.length+'곳에서 요구')}
+    const details=g?(caution?'<p class="warn">참고 자료 · 공식 기관에서 다시 확인 필요</p>':'')+Object.entries(g).filter(([k])=>!['key','note','memo','file','path','grade','org','agency','cost','period'].includes(k)).map(([k,v])=>line(esc(({name:'자격명',org:'기관',apply:'신청 경로',valid:'유효기간',solo:'개인사업자',link:'공식 출처',agency:'기관',cost:'비용',period:'기간',method:'신청',documents:'서류',url:'원문',validity:'유효기간',requirements:'요건'})[k]||k),link(v,'공식 안내 ↗')||esc(describe(v).replaceAll('[모름]','기관 확인 필요')))).join(''):'취득 방법 정리 중';
+    const keyRows=g?['org','agency','cost','period'].filter(k=>g[k]).map(k=>line(({org:'기관',agency:'기관',cost:'비용',period:'기간'})[k],citation(String(g[k])))).join(''):'';
+    return `<div class="narrow">${back('← 돌아가기')}${title(esc(label(id)),'열린 공고 '+n+'곳 중 '+required.length+'곳에서 요구')}<p class="kindLine">${kindTag(id)} ${esc(fixKind(id)[1])}</p>
       ${compareCompany?panel('회사 자격',`<div class="row">${badge(status(row),tone(status(row)))}${esc(row.expiry||'')}${admin()?btn('상태 편집','profile',id):''}</div>${admin()?`<p>${esc(row.memo)} ${esc(row.next)}</p>`:''}${row.edited?`<small>최근 편집 ${esc(row.updatedName)} · ${recent(row.edited)}</small>`:''}`):''}
-      ${panel('취득 방법',details+(g?.link?(caution?'':'<p>신청 전 공식 기관의 최신 안내를 확인하세요.</p>'):'<p>'+link(...official)+'</p>'))}
+      ${panel('취득 방법',keyRows+`<details class="howto" ${matchMedia('(max-width:780px)').matches?'':'open'}><summary>신청 경로·유효기간 등 자세히</summary>`+details+(g?.link?(caution?'':'<p>신청 전 공식 기관의 최신 안내를 확인하세요.</p>'):'<p>'+link(...official)+'</p>')+'</details>')}
       ${panel('요구 공고',(compareCompany?`<div class="row">${btn('갖췄다고 가정 · +'+gained.length+'곳','toggle','assume','chip '+(assume?'active':''),'aria-pressed="'+!!assume+'"')}<small>다른 제한 남음 ${required.filter(b=>!gained.includes(b)&&b.check.result!=='진행 가능').length}곳</small></div>`:'')+
-        (shown.map(b=>`<div class="line bidLink"><a href="${esc(detailURL(b))}">${esc(b.title)}</a>${compareCompany?badge(assume?'가정 시 가능':b.check.result,assume?'ok':tone(b.check.result)):''}</div>`).join('')||info('해당 공고가 없습니다.')))}
+        (shown.map(b=>requirementLink(b,compareCompany?badge(assume?'가정 시 가능':b.check.result,assume?'ok':tone(b.check.result)):'')).join('')||info('해당 공고가 없습니다.')))}
       </div>`;
   }
   if(!compareCompany){
@@ -608,7 +731,7 @@ function qualifications(){
     for(const b of list)for(const key of keysOf(b))counts.set(key,(counts.get(key)||0)+1);
     const rows=[...counts].map(([key,count])=>({key,count})).sort((a,b)=>b.count-a.count);
     const chart=frequencyPanels(rows,({key,count})=>
-      `<a class="chart publicQual" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b><div class="track"><i style="width:${count*100/n}%"></i></div><span>${count} / ${n}곳</span><b>상세 ›</b></a>`
+      `<a class="chart publicQual" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b>${kindTag(key)}<small class="how">${esc(fixKind(key)[1])}</small><div class="track"><i style="width:${count*100/n}%"></i></div><span>${count} / ${n}곳</span><b>상세 ›</b></a>`
     );
     return title('자격·서류','열린 공고 '+n+'곳 중 조건별 요구 건수')+
       (session.user?'':`<div class="row actions">로그인하면 내 자격으로 판정 ${btn('로그인','login','','primary')}</div>`)+
@@ -620,7 +743,7 @@ function qualifications(){
     <div class="spread actions"><span>요구 조건 정리 중 ${list.filter(b=>!b.req.length).length}곳 · 회사 소재지 ${esc(session.profile.region||'미등록')}</span>${admin()?btn('소재지·공유 설정','share'):''}</div>
     ${frequencyPanels(stats,({key,list,gained})=>{
       const st=status(profileRow(key));
-      return `<a class="chart" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b>${badge(st,tone(st))}<div class="track"><i class="${tone(st)}" style="width:${list.length*100/(n||1)}%"></i></div><span>${list.length} / ${n}곳</span><b>갖추면 +${gained.length}곳 ›</b></a>`;
+      return `<a class="chart" href="${esc(qualURL(key))}"><b>${esc(label(key))}</b>${kindTag(key)}${badge(st==='확인 필요'?'보유 여부 미입력':st,tone(st))}<small class="how">${esc(fixKind(key)[1])}</small><div class="track"><i class="${tone(st)}" style="width:${list.length*100/(n||1)}%"></i></div><span>${list.length} / ${n}곳</span>${st==='보유'?`<b class="none">보유 중 ›</b>`:gained.length?`<b>갖추면 +${gained.length}곳 ›</b>`:`<b class="none">+0곳 · 다른 조건도 필요 ›</b>`}</a>`;
     })}`;
 }
 function sourcesPage(){
@@ -636,7 +759,7 @@ function sourcesPage(){
   const rows=sources.filter(s=>!p.group||s.group===p.group).sort((a,b)=>compare(value(a),value(b))*(p.direction==='desc'?-1:1));
   const requests=[...session.picks].filter(([k])=>k.startsWith('sourceRequest_'));
   return title('수집 상태',`등록 ${sources.length}곳 · 최근 성공 ${meta.success_count??'미확인'}곳 · 실패 ${failed}곳 · 확인 기록 없음 ${unrecorded}곳 · ${esc(meta.checked_at||meta.collect_date)}<small>확인 기록 없음은 이번 자동 수집 대상이 아니거나 아직 확인 기록이 없는 곳입니다.</small><small>마지막 확인 날짜는 이전 기록일 수 있습니다.</small>`)+
-    panel('수집 실패 '+failures.length+'곳',failures.map(s=>`<div class="failure"><b>${esc(s.name)}</b>${link(s.url,s.url_label||'원문 열기 ↗')}<small>마지막 성공 ${esc(s.last_ok||'기록 없음')}</small><span class="failureReason">${citation(s.reason||s.error||s.failure_reason||'실패 사유 기록 없음 · 원문 링크로 직접 확인')}</span></div>`).join('')||'수집 실패 없음')+
+    panel('수집 실패 '+failures.length+'곳',failures.map(s=>`<div class="failure"><b>${esc(s.name)}</b>${link(s.url,s.url_label||'원문 열기 ↗')}<small>마지막 성공 ${esc(s.last_ok||'기록 없음')}</small>${s.reason||s.error||s.failure_reason?`<span class="failureReason">${citation(s.reason||s.error||s.failure_reason)}</span>`:`<span class="failureReason">${badge('원인 미기록','warn')} 마지막 시도 ${esc(meta.checked_at||meta.collect_date||'기록 없음')}</span>`}${link(s.url,'원문 바로 열기 ↗','button')}</div>`).join('')||'수집 실패 없음')+
     (write()?panel('출처 요청',btn('+ 출처 요청','request')+requests.map(([k,r])=>`<div class="line">${link(r.url,r.name)} ${admin()?btn(esc(r.state),'request',k):badge(r.state)} ${esc(r.reason)}</div>`).join('')):'')+
     `<div class="spread actions sourceTools"><h2>전체 출처 · ${rows.length}곳</h2><select id="group" aria-label="분류"><option value="">모든 분류</option>${options(groups,p.group)}</select>${sortSelect}</div>
     <div class="tableWrap"><table class="responsive sources"><thead><tr>${Object.entries(columns).map(([k,v])=>sortedHead(k,order,direction,v,'order')).join('')}</tr></thead><tbody>
@@ -715,11 +838,16 @@ function action(act,v){
       break;
     }
     case 'pin':keep('pin',read('pin')===here()?'':here());render();break;
-    case 'chooseSort':selectSort(bidId,key);break;
-    case 'sortBy':{
+    case 'chooseSort':{
       const [k,d]=currentSort(params);
+      if(k===bidId&&d===key&&!(k==='deadline'&&d==='asc'))selectSort('deadline','asc');
+      else selectSort(bidId,key);
+      break;
+    }
+    case 'sortBy':{
+      const [k,d]=currentSort(params),isDefault=k==='deadline'&&d==='asc';
       if(k!==v)selectSort(v,natural(v));
-      else if(d===natural(v))selectSort(v,opposite(d));
+      else if(isDefault)selectSort('deadline','desc');
       else selectSort('deadline','asc');
       break;
     }
@@ -742,7 +870,7 @@ function action(act,v){
     case 'mine':go('#/progress?mine=1');break;
     case 'view':change({view:v});break;
     case 'toggle':change({[v]:params[v]?'':'1'});break;
-    case 'group':change({stage:v==='전체'?'':v});break;
+    case 'group':change({stage:v==='전체'||params.stage===v?'':v});break;
     case 'order':change({order:v,direction:(params.order||(page==='sources'?'name':'rank'))===v&&params.direction!=='desc'?'desc':'asc'});break;
     case 'dismiss':alertBox('');break;
     case 'retry':{const cb=noticeAction;alertBox('');cb?.();break}
@@ -810,6 +938,7 @@ function action(act,v){
 function render(){
   if(!loaded)return;
   const previousId=id;
+  const openGroups=page==='qual'&&!id?[...main.querySelectorAll('.recurring[open]')].map(el=>el.dataset.group):[];
   ({page,id,params}=parse(here()));
   const expanded=page==='bid'&&id===previousId?[...main.querySelectorAll('.detail details')].map(el=>el.open):[];
   const access=authorized()?session:{};
@@ -821,6 +950,7 @@ function render(){
   main.className=listing()?'listing':'';
   main.innerHTML=listing()?board():b?bidDetail(b):page==='progress'?progress():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
   if(expanded.length)main.querySelectorAll('.detail details').forEach((el,i)=>{el.open=!!expanded[i]});
+  if(openGroups.length)main.querySelectorAll('.recurring').forEach(el=>el.open=openGroups.includes(el.dataset.group));
   if(listing())fitConditions();
   document.title=(b?.title||main.querySelector('h1')?.textContent||cats[page]||'전체 공고')+' · 공고 보드';
 }
@@ -867,6 +997,7 @@ window.addEventListener('hashchange',()=>{
   scrollTo(0,lastScroll.get(origin)||0);
 });
 media.onchange=()=>render();
+wide.onchange=()=>{if(listing())render()};
 system.onchange=()=>{if(theme==='system')setTheme('system',false)};
 setInterval(()=>{
   const el=$('#clock');if(el)el.textContent=remaining(findBid(id));
