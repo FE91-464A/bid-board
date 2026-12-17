@@ -139,7 +139,7 @@ function matches(b,p){
   if(p.min&&(b.cost==null||b.cost<Number(p.min)*10000)||p.max&&(b.cost==null||b.cost>Number(p.max)*10000))return false;
   if(p.amount&&!( {미확인:b.cost==null,'1천만 미만':b.cost!=null&&b.cost<1e7,'1천만~5천만':b.cost>=1e7&&b.cost<5e7,'5천만~2억':b.cost>=5e7&&b.cost<2e8,'2억 이상':b.cost>=2e8})[p.amount])return false;
   if(p.omit&&(!b.req.length||p.omit.split(',').some(t=>keysOf(b).some(k=>omitTypes[t]?.test?.(k)))))return false;
-  if(p.result&&!values(p,'result').includes(b.check?.result)||p.fresh&&!fresh(b)||p.star&&!b.pick.star||p.shoot&&!/촬영|사진/.test(b.work+b.title))return false;
+  if(p.result&&!values(p,'result').includes(resultOf(b))||p.fresh&&!fresh(b)||p.star&&!b.pick.star||p.shoot&&!/촬영|사진/.test(b.work+b.title))return false;
   if(p.requires&&!keysOf(b).includes(p.requires))return false;
   if(p.gap!=null&&(!b.check||b.closed||(p.gap==='2'?gaps(b)<2:gaps(b)!==+p.gap)))return false;
   return true;
@@ -364,6 +364,8 @@ function sortedHead(key,sort,dir,text=sortLabel(key),act='sortBy'){
 const FIXABLE=['직접생산확인','중소기업_확인서','신용평가등급','유사실적','인력_요건','장비_요건','업종_3244','업종_3230','업종_9901_9999','업종_기타'];
 const NEUTRAL=['기타','공동수급_불허','현장설명회_필참'];
 const MYDOCS=[['직접생산확인','직접생산확인'],['중소기업_확인서','중소기업확인서'],['신용평가등급','신용평가등급'],['유사실적','유사실적 증명'],['업종_3244','영상물제작업 3244'],['업종_3230','독립제작사 3230'],['업종_9901_9999','행사대행 9901·9999'],['인력_요건','인력 요건'],['장비_요건','장비 요건']];
+// 목록 칩·필터도 첫 화면 판정과 같은 기준을 쓴다
+const resultOf=b=>{if(!authorized())return b.check?.result;const f=fit(b);return f?{go:'진행 가능',fix:'확인 필요',no:'불가'}[f.box]:b.check?.result};
 function fit(b){
   if(b.closed||b.pick.choice==='패스')return null;
   const o=b.pick.override?.value;

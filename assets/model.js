@@ -62,6 +62,7 @@ export function price(value=''){
 }
 export function money(n){
   if(n==null)return '금액 확인';
+  if(n>=1e7)n=Math.round(n/1e4)*1e4;
   const a=Math.floor(n/1e8),m=(n%1e8)/1e4;
   return [a?a+'억':'',m>=1?m.toLocaleString('ko-KR',{maximumFractionDigits:2})+'만':m||!a?(n%1e8).toLocaleString()+'원':''].filter(Boolean).join(' ');
 }
