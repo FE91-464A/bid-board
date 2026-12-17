@@ -385,21 +385,86 @@ function fit(b){
   if(need.length)return {box:'fix',why:unique(need),extra};
   return {box:'go',why:[],extra};
 }
+let fitView='';
+function showFit(view){
+  const panel=main.querySelector('.fitBoard');
+  if(!authorized()||!panel)return;
+  fitView=view;
+  panel.outerHTML=fitBoard();
+  const target=$('#fitGroup')||$('#fitGo');
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'start'});
+}
+function fitCard({b,f}){
+  const d=b.safe?days(b.safe.date):null;
+  const when=b.safe?'D-'+d+' '+(b.safe.clock||''):b.deadline_text==='상시'?'상시 접수':'기한 확인';
+  return `<a class="fitCard" href="${esc(detailURL(b))}">
+    <div class="fitTop"><b class="fitDue ${d!==null&&d<=2?'urgent':''}">${esc(when)}</b><b class="fitMoney">${esc(money(b.cost))}</b></div>
+    <div class="fitTitle">${esc(b.title)}</div><div class="fitOrg">${esc([b.org,category(b)].filter(Boolean).join(' · '))}</div>
+    ${f.why.length?`<div class="fitWhy">${f.why.map(w=>`<span class="tag ${f.box}">${esc(w)}</span>`).join('')}</div>`:''}
+    ${f.extra?`<small>원문 조건 ${f.extra}개 확인</small>`:''}</a>`;
+}
 function fitBoard(){
   if(!authorized())return `<section class="fit locked"><div><b>내 서류 기준 판정</b><p>로그인하면 지금 넣을 수 있는 공고 · 보완하면 되는 공고 · 불가 공고를 서류 기준으로 나눠 보여 줍니다.</p></div>${session.user?'':btn('Google 로그인','login','','primary')}</section>`;
   const prof=session.profile||{rows:[]};
-  const rows=bids.map(b=>({b,f:fit(b)})).filter(x=>x.f);
-  const box={go:[],fix:[],no:[]};for(const x of rows)box[x.f.box].push(x);
-  for(const k in box)box[k].sort((a,c)=>(a.b.safe?.at||9e15)-(c.b.safe?.at||9e15));
-  const sum=xs=>{const p=xs.filter(x=>Number.isFinite(x.b.cost));return money(p.reduce((v,x)=>v+x.b.cost,0))};
-  const docState=k=>{const r=prof.rows?.find(x=>profileKey(x)===k);const st=status(r);return st==='보유'?'있음':st==='없음'||st==='만료'?'없음':'모름'};
-  const docs=MYDOCS.map(([k,t])=>{const st=docState(k);return `<button type="button" class="doc ${st==='있음'?'have':st==='없음'?'lack':'unk'}" data-act="docCycle" data-v="${k}" ${admin()?'':'disabled'} title="누르면 있음 → 없음 → 모름 순서로 바뀜"><i></i>${esc(t)}<b>${st}</b></button>`}).join('');
-  const need={};for(const x of box.fix)for(const w of x.f.why)need[w]=(need[w]||0)+1;
-  const top=Object.entries(need).sort((a,c)=>c[1]-a[1]).slice(0,4).map(([w,n])=>`<span class="needTop">${esc(w.replace(/ \?$/,''))} <b>${n}곳</b></span>`).join('');
-  const card=({b,f})=>`<a class="fitCard" href="${esc(detailURL(b))}"><div class="fitTop"><span class="fitDue">${due(b)}</span><b class="fitMoney">${esc(money(b.cost))}</b></div><div class="fitTitle">${esc(b.title)}</div><div class="fitOrg">${esc(b.org||'')} · ${esc(category(b))}</div>${f.why.length?`<div class="fitWhy">${f.why.map(w=>`<span class="tag ${f.box}">${esc(w)}</span>`).join('')}</div>`:''}${f.extra?`<small class="fitExtra">원문 조건 ${f.extra}개 확인</small>`:''}</a>`;
-  const col=(k,title,hint)=>{const xs=box[k],more=xs.length>6;return `<section class="fitCol ${k}"><header><span class="fitLabel">${title}</span><div class="fitNum"><b>${xs.length}</b>건</div><div class="fitSum">${sum(xs)}</div><small>${hint}</small>${k==='fix'&&top?`<div class="needs">${top}</div>`:''}</header><div class="fitList">${xs.slice(0,more&&!params['fit_'+k]?6:xs.length).map(card).join('')||'<p class="fitEmpty">없음</p>'}</div>${more?`<a class="fitMore" href="${esc(route(page,{...params,['fit_'+k]:params['fit_'+k]?'':1}))}">${params['fit_'+k]?'접기':'전체 '+xs.length+'건 보기'}</a>`:''}</section>`};
-  return `<section class="fit"><div class="fitProfile"><div><b>내 서류</b><small>${esc(prof.region||'소재지 미입력')} · ${admin()?'눌러서 바꾸면 바로 다시 판정':'관리자만 변경'}</small></div><div class="docs">${docs}</div></div>
-  <div class="fitCols">${col('go','지금 넣을 수 있음','서류 기준 막힘 없음')}${col('fix','보완하면 가능','모자란 서류 · ?는 보유 여부 모름')}${col('no','불가','소재지·법인·기한 등 못 바꾸는 이유')}</div></section>`;
+  const box={go:[],fix:[],no:[]},needs=new Map();
+  for(const b of bids){
+    const f=fit(b);
+    if(f)box[f.box].push({b,f});
+  }
+  for(const rows of Object.values(box))rows.sort((a,c)=>(a.b.safe?.at||9e15)-(c.b.safe?.at||9e15));
+  for(const row of box.fix){
+    const {b}=row;
+    // pending은 대체 업종 충족을 반영하고 같은 공고의 중복 키를 제거한다.
+    for(const key of (b.check||judge(b.req,prof)).pending){
+      if(!FIXABLE.includes(key)&&!key.startsWith('업종'))continue;
+      if(!needs.has(key))needs.set(key,[]);
+      needs.get(key).push(row);
+    }
+  }
+  const {go,fix,no}=box,first=go[0]?.b;
+  const priced=go.filter(({b})=>Number.isFinite(b.cost));
+  const sum=money(go.length&&!priced.length?null:priced.reduce((total,{b})=>total+b.cost,0));
+  const urgent=first?`<a class="fitUrgent" href="${esc(detailURL(first))}">${first.safe?'가장 급한 건 D-'+days(first.safe.date):'마감일 확인'} · ${esc(first.title)} ${esc(money(first.cost))}</a>`:'지금 가능한 공고가 없습니다.';
+  const docs=MYDOCS.map(([key,name])=>{
+    const value=status(prof.rows?.find(x=>profileKey(x)===key));
+    const [state,cl]=value==='보유'?['있음','have']:['없음','만료'].includes(value)?['없음','lack']:['모름','unk'];
+    const short=key.startsWith('업종_')?name.split(' ').at(-1):key==='유사실적'?key:name;
+    return btn(`${esc(short)} <b>${state}</b>`,'docCycle',key,'fitDoc '+cl,`title="${esc(name)} · ${state}" aria-label="${esc(name)} ${state}" ${admin()?'':'disabled'}`);
+  }).join('');
+  // 동률이면 개별 업종을 '기타 업종'보다 먼저 표시한다.
+  const top=[...needs].sort(([ka,a],[kb,b])=>b.length-a.length||Number(ka==='업종_기타')-Number(kb==='업종_기타')).slice(0,4);
+  const how={업종_3244:'영상물제작업 신고 → 나라장터 등록',직접생산확인:'공공구매종합정보망 신청 · 현장 실사',업종_9901_9999:'업종 추가 → 나라장터 등록'};
+  const ranking=top.map(([key,rows])=>btn(
+    `<span class="fitNeedLine"><strong>${esc(label(key))}</strong><span>${esc(how[key]||fixKind(key)[1])}</span><b>${rows.length}곳</b></span>
+    <span class="fitTrack"><i style="width:${rows.length*100/top[0][1].length}%"></i></span>`,
+    'showFit',key,'fitNeed',`aria-pressed="${fitView===key}"`)).join('');
+  const selected=needs.get(fitView);
+  const group=selected||box[fitView];
+  if(!group)fitView='';
+  const expanded=fitView==='go';
+  const list=rows=>`<div class="fitList">${rows.map(fitCard).join('')}</div>`;
+  const toggle=(key,text)=>btn(text+' '+box[key].length+'건 '+(fitView===key?'⌃':'›'),'showFit',fitView===key?'':key,'fitLink '+key,`aria-expanded="${fitView===key}"`);
+  return `<section class="fit fitBoard" aria-label="내 서류 기준 판정">
+    <div class="fitSummary">
+      <section class="fitHero"><h2>지금 바로 넣을 수 있는 공고</h2>
+        <div class="fitCount"><b>${go.length}건</b><strong>${esc(sum)}</strong>${priced.length&&priced.length<go.length?`<small>금액 확인된 ${priced.length}건</small>`:''}</div>
+        ${urgent}
+        ${btn(go.length+'건 마감 순으로 보기','showFit','go','primary',go.length?'':'disabled')}
+        <div class="fitLinks">${toggle('fix','보완하면 가능')}${toggle('no','불가')}</div>
+      </section>
+      <section class="fitRanking"><h2>이 서류만 갖추면 열리는 공고</h2>
+        <small>보완하면 가능 ${fix.length}건 중 요구가 많은 순 · 누르면 그 공고만</small>
+        ${ranking||'<p class="sub">집계할 보완 서류가 없습니다.</p>'}
+      </section>
+    </div>
+    <div class="fitProfile"><b>내 서류</b><small>${admin()?'누르면 있음 · 없음 · 모름':'관리자만 변경'}</small>${docs}</div>
+    <div class="fitHeading" id="fitGo" tabindex="-1"><h2>지금 가능 · 마감 순</h2>${go.length>3?btn(expanded?'접기':'전체 '+go.length+'건 보기 ›','showFit',expanded?'':'go','text'):''}</div>
+    ${go.length?list(expanded?go:go.slice(0,3)):'<span class="sub">해당 공고 없음</span>'}
+    ${group&&!expanded?`<div class="fitHeading" id="fitGroup" tabindex="-1"><h2>${fitView==='no'?'불가':'보완'} ${group.length}건${selected?' · '+esc(label(fitView)):''}</h2>
+      ${selected?btn('보완 전체 보기','showFit','fix','text'):''}${btn('접기','showFit','','text')}</div>
+      ${group.length?list(group):'<span class="sub">해당 공고 없음</span>'}`:''}
+  </section>`;
 }
 function board(){
   const p=applied(),[sort,dir]=currentSort(p),phone=media.matches;
@@ -1019,6 +1084,7 @@ function action(act,v){
       const expected=Object.fromEntries(changes.map(c=>[c.key,c.after])),patch=Object.fromEntries(changes.map(c=>[c.key,c.before]));
       save('pick',b.id,expected,patch,'변경을 되돌렸습니다.');break;
     }
+    case 'showFit':showFit(v);break;
     case 'docCycle':{
       if(!admin())break;
       const row=profileRow(v),cur=status(row),next=cur==='보유'?'없음':cur==='없음'||cur==='만료'?'확인 필요':'보유';
@@ -1133,6 +1199,7 @@ async function boot(){
   if(meta.has_qual_guide)load('qual_guide').then(g=>{guide=g;if(page==='qual')render()}).catch(()=>{});
   startAuth(state=>{
     if(session.user?.uid!==state.user?.uid||session.role!==state.role){
+      fitView='';
       if(sheet.open)sheet.close();
       alertBox('');$('#toast').hidden=true;toastAction=null;
     }
