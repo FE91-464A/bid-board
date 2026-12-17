@@ -1058,8 +1058,8 @@ setInterval(()=>{
 },60000);
 async function boot(){
   const load=async name=>{const res=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!res.ok)throw Error(name);return res.json()};
-  const [raw,orgs,report]=await Promise.all(['bids','sources','meta'].map(load));
-  data=mergeRows(raw);sources=orgs;meta=report;
+  const [raw,orgs,report,auto]=await Promise.all([...['bids','sources','meta'].map(load),load('auto_g2b').then(x=>x.bids||[]).catch(()=>[])]);
+  data=mergeRows(raw.concat(auto));sources=orgs;meta=report;
   if(!location.hash.startsWith('#/'))history.replaceState(null,'','#/');
   origin=here();loaded=true;render();
   load('progress').then(p=>{prog=p.items||{};render()}).catch(()=>{});

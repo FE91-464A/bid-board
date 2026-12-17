@@ -1,0 +1,8 @@
+{"response":{"header":{"resultCode":"00","resultMsg":"정상"},"body":{"totalCount":6,"items":[
+{"bidNtceNo":"R26BK01906811","bidNtceOrd":"000","ntceKindNm":"등록공고","bidNtceNm":"2027년 주간 영상뉴스 제작","ntceInsttNm":"경상북도 김천시","dminsttNm":"경상북도 김천시","asignBdgtAmt":"49882000","presmptPrce":"45347273","bidClseDt":"2026-12-21 10:00:00","cntrctCnclsMthdNm":"제한경쟁","sucsfbidMthdNm":"적격심사"},
+{"bidNtceNo":"R26BK01907816","bidNtceOrd":"000","ntceKindNm":"재공고","bidNtceNm":"2027년 NC 다이노스 창원NC파크 전광판 콘텐츠 제작 업체 선정","ntceInsttNm":"(주)엔씨다이노스","dminsttNm":"(주)엔씨다이노스","asignBdgtAmt":"60500000","presmptPrce":"55000000","bidClseDt":"2026-12-17 15:00:00"},
+{"bidNtceNo":"R26BK09999001","bidNtceOrd":"000","ntceKindNm":"등록공고","bidNtceNm":"OO구 CCTV 영상정보처리기기 유지보수","dminsttNm":"시험구","asignBdgtAmt":"30000000","bidClseDt":"2026-12-22 10:00:00"},
+{"bidNtceNo":"R26BK09999002","bidNtceOrd":"000","ntceKindNm":"취소공고","bidNtceNm":"시험 홍보영상 제작 용역","dminsttNm":"시험시","asignBdgtAmt":"20000000","bidClseDt":"2026-12-28 10:00:00"},
+{"bidNtceNo":"R26BK09999003","bidNtceOrd":"000","ntceKindNm":"등록공고","bidNtceNm":"시험 기념식 행사 사진 촬영 용역","dminsttNm":"시험청","asignBdgtAmt":"10000000","bidClseDt":"2026-12-24 14:00:00"},
+{"bidNtceNo":"R26BK09999003","bidNtceOrd":"001","ntceKindNm":"변경공고","bidNtceNm":"시험 기념식 행사 사진 촬영 용역","dminsttNm":"시험청","asignBdgtAmt":"12000000","bidClseDt":"2026-12-26 14:00:00"}
+]}}}

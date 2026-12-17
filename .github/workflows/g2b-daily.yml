@@ -1,0 +1,34 @@
+# 공고 사이트 매일 자동 수집 — 나라장터 공식 OpenAPI (노트북·퍼플 없이)
+# 키: 저장소 Settings → Secrets and variables → Actions → New repository secret, 이름 DATA_GO_KR_KEY
+# 키 등록 전에는 '키 없음'으로 그냥 끝남(실패 아님). 공개 저장소 Actions는 무료.
+name: g2b-daily
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 21 * * *'   # 매일 06:30 KST
+    - cron: '0 4 * * 1-5'   # 평일 13:00 KST
+permissions:
+  contents: write
+concurrency:
+  group: g2b-daily
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 키 확인
+        run: if [ -z "$DATA_GO_KR_KEY" ]; then echo "키 없음 - 종료"; fi
+      - name: 수집
+        if: env.DATA_GO_KR_KEY != ''
+        run: python3 tools/g2b_auto.py
+      - name: 반영
+        if: env.DATA_GO_KR_KEY != ''
+        run: |
+          git config user.name "g2b-daily bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/auto_g2b.json
+          git diff --cached --quiet && echo "변경 없음" || (git commit -qm "나라장터 자동 수집 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')" && git push -q)
