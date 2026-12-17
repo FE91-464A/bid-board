@@ -131,6 +131,7 @@ const keyRank=k=>/^업종_/.test(k)||k==='기타 업종'?0:k==='기타'?2:1;
 const keysOf=b=>unique(b.req.map(r=>r.key)).sort((a,c)=>keyRank(a)-keyRank(c));
 const matchQuery=(b,q)=>!q||[b.title,b.org,b.work,b.bid_no,b.source,b.conds,...b.req.map(x=>label(x.key)+' '+x.detail)].some(t=>normalize(t).includes(normalize(q)));
 function matches(b,p){
+  if(b.pick.choice==='패스'&&!p.passed)return false;
   if(!matchQuery(b,p.q)||p.org&&normalize(b.org)!==normalize(p.org)||p.source&&p.source!==b.source)return false;
   if(p.cat&&!values(p,'cat').includes(category(b))||p.region&&!values(p,'region').includes(regionText(b)))return false;
   if(p.due&&!( {열림:!b.closed,오늘:b.safe?.at>=Date.now()&&days(b.safe.date)===0,'이번 주':insideWeek(b),'다음 주':nextWeek(b),'7일 이내':b.safe?.at>=Date.now()&&days(b.safe.date)<=6,마감됨:b.closed,미확인:!b.safe})[p.due])return false;
@@ -332,20 +333,27 @@ function eligibility(b,phone=false){
   }
   return badge(c.result+(b.pick.override?' · 보정':''),tone(c.result))+(c.result!=='진행 가능'?[...c.pending].sort(specificFirst).slice(0,phone?1:2).map(k=>`<a class="reason" href="${esc(qualURL(k))}">${esc(label(k))}</a>`).join(' ')+(c.pending.length>(phone?1:2)?`<small>+${c.pending.length-(phone?1:2)}</small>`:''):'');
 }
+// 12/17 요술: 할지 말지 버튼은 누구에게나 보이고, 누르면 로그인·권한 확인
+const decide=(b,small)=>{const c=b.pick.choice;return `<span class="decide${small?' small':''}">${btn(c==='진행'?'✓ 진행 중':'진행','go',b.id,'decideGo'+(c==='진행'?' on':''))}${btn(c==='패스'?'거절됨':'거절','drop',b.id,'decideDrop'+(c==='패스'?' on':''))}</span>`};
+function canDecide(){
+  if(!session.user){notify('진행·거절은 로그인 후 저장됩니다.',()=>session.signIn?.(),'Google 로그인');session.signIn?.();return false}
+  if(!write()){notify(session.role==='pending'?'관리자 승인 대기 중 · 승인되면 누를 수 있습니다.':'권한 확인 중입니다. 잠시 후 다시 누르세요.');return false}
+  return true;
+}
 const star=b=>write()?btn(b.pick.star?'★ 찜':'☆ 찜','star',b.id,'text star'):'';
 function listRow(b,phone){
   const target=esc(detailURL(b)),cl=b.closed?'past':'',name=`<a class="bidTitle" href="${target}">${esc(b.title)}</a>`;
   if(phone)return `<article class="bidCard ${cl}" data-href="${target}">
     <div class="row tiny">${eligibility(b,true)}${esc(category(b))} ${flags(b)}</div>${name}
     <div class="sub">${esc(b.org)} · ${esc(regionText(b))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</div>
-    <div class="spread"><div class="money">${amount(b)}${b.rate!=null?`<small>${esc(b.unit.split('=')[0])}</small>`:''}</div><div class="due">${due(b)}${star(b)}</div></div></article>`;
+    <div class="spread"><div class="money">${amount(b)}${b.rate!=null?`<small>${esc(b.unit.split('=')[0])}</small>`:''}</div><div class="due">${due(b)}${star(b)}</div></div>${decide(b,true)}</article>`;
   return `<tr class="${cl}" data-href="${target}">
     <td><div class="row tiny">${eligibility(b)}</div></td><td>${esc(category(b))}</td>
     <td>${flags(b)} ${name}<small class="clip" title="${esc(b.work)}">${esc(b.work)}</small></td>
     <td>${esc(b.org)} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</td>
     <td>${esc(regionText(b))}</td><td class="money">${amount(b)}</td>
     <td title="${esc(b.unit)}">${b.rate!=null?esc(b.unit.split('=')[0]):'<span class="muted formula">산식 확인</span>'}</td>
-    <td class="due">${due(b)}</td><td>${original(b,sourceName(b)+' ↗')}${star(b)}</td></tr>`;
+    <td class="due">${due(b)}</td><td>${original(b,sourceName(b)+' ↗')}${star(b)}${decide(b,true)}</td></tr>`;
 }
 function sortedHead(key,sort,dir,text=sortLabel(key),act='sortBy'){
   const on=key===sort,reset=on&&act==='sortBy'&&!(sort==='deadline'&&dir==='asc');
@@ -651,6 +659,7 @@ function bidDetail(b){
     ${line('제출 방법',methods)}
     ${authorized()?line('남은 서류',b.files.length?b.left.length+'개 / 전체 '+b.files.length+'개':'목록 확인 필요')+line('진행 단계',esc(b.stage)):''}
     ${b.check?badge(b.check.result,tone(b.check.result)):''}
+    ${decide(b)}
     ${original(b,'원문 열기 ↗','button primary')}
     <div class="row">${write()?btn('진행 단계 ▾','stage',b.id):''}${b.safe?btn('캘린더 추가','calendar',b.id,'text'):''}${star(b)}${editLine(p)}</div>
     ${authorized()&&b.safe?'<small id="clock">'+remaining(b)+'</small>':''}`,'decision');
@@ -876,6 +885,15 @@ function action(act,v){
   switch(act){
     case 'close':sheet.close();break;
     case 'menu':menu();break;
+    case 'go':
+      if(!canDecide())break;
+      if(p.choice==='진행'){go(route('progress'));break}
+      savePick(b,{choice:'진행',stage:'진행결정',pass_reason:''},'진행으로 옮겼습니다 · 진행 탭에서 보입니다.',()=>savePick(findBid(b.id),{choice:p.choice??null,stage:p.stage??null,pass_reason:p.pass_reason??''}));break;
+    case 'drop':
+      if(!canDecide())break;
+      openSheet('거절 · '+b.title,select('사유 · 선택','reason',['선택 안 함','자격 미달','시담·지정업체','일정 안 맞음','금액 안 맞음','업무 안 맞음','기타'],'선택 안 함'),
+        x=>savePick(b,{choice:'패스',stage:'패스',pass_reason:x.reason==='선택 안 함'?'':x.reason},'거절했습니다 · 목록에서 숨김',()=>savePick(findBid(b.id),{choice:p.choice??null,stage:p.stage??null,pass_reason:p.pass_reason??''})),'거절');
+      break;
     case 'login':sheet.close();if(session.signIn)session.signIn();else notify('로그인 연결을 확인하세요.');break;
     case 'logout':sheet.close();session.logout?.();break;
     case 'theme':setTheme(v);break;
@@ -1071,6 +1089,8 @@ async function boot(){
     }
     const had=!!session.profile;
     session=state;render();
+    // 매일 루틴(로그인된 2번 노트북 크롬)이 진행·거절 결과를 읽는 창구 — 로그인·권한 있는 사람 화면에서만 값이 나옴
+    window.boardDecisions=()=>authorized()?[...session.picks].filter(([k,v])=>['진행','패스'].includes(v.choice)).map(([id,v])=>({id,title:findBid(id)?.title||'',choice:v.choice,stage:v.stage||'',reason:v.pass_reason||'',by:v.updatedName||'',at:v.updatedAt?.toMillis?.()||null})):null;
     if(!had&&state.profile)notify('회사 자격 기준으로 판정을 표시합니다.',()=>go('#/progress?mine=1'),'내 담당 '+bids.filter(myBid).length+'건');
     if(loggedIn&&!state.user)notify('공개 요구 조건 보기로 전환했습니다.');
     loggedIn=!!state.user;

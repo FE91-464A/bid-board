@@ -426,3 +426,14 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 .progTable thead,.progTable th{position:static!important;top:auto!important;transform:none!important}
 .progTable tr{display:table-row!important}
 .progTable td,.progTable th{display:table-cell!important}
+
+/* 진행·거절 버튼 (12/17) */
+.decide{display:flex;gap:6px;margin:8px 0}
+.decide button{flex:1;font-weight:600}
+.decide .decideGo{background:var(--accent);color:#fff;border-color:var(--accent)}
+.decide .decideGo.on{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.decide .decideDrop{color:var(--no);border-color:var(--no)}
+.decide .decideDrop.on{background:var(--no-bg)}
+.decide.small{margin:6px 0 0;gap:4px}
+.decide.small button{flex:0 0 auto;padding:3px 10px;font-size:12px}
+td .decide.small{display:inline-flex;margin:0 0 0 6px}
