@@ -157,7 +157,7 @@ def main():
         if prev and prev['bid_no'] >= r['bid_no'] and prev['_key'] == r['_key']:
             continue  # 완전 중복
         if prev:  # 차수 올라감 또는 마감·금액 바뀜 → 갱신, 처음 본 날은 유지
-            r = {**r, 'first_seen': prev['first_seen'], 'day': prev['day']}
+            r = {**r, 'first_seen': prev['first_seen'], 'day': prev['day'], 'req': r.get('req') or prev.get('req', [])}  # 채록한 참가조건 유지
         merged[root] = r
     rows = sorted((r for r in merged.values() if not r['deadline'] or r['deadline'] >= cut), key=lambda r: r['deadline'] or '9999')
     if mode == 'sample' and '--write' not in sys.argv:
