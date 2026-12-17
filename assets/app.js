@@ -132,7 +132,7 @@ function requiredDocs(b){
 }
 function matchesDocs(b,p){
   const ids=docIds(p);
-  if(onlyDocs(p))return !!b.req?.length&&requiredDocs(b).every(id=>ids.includes(id));
+  if(onlyDocs(p))return !!b.req?.length&&fit(b)?.box!=='no'&&requiredDocs(b).every(id=>ids.includes(id));
   if(!ids.length)return true;
   const tags=requiredDocs(b);
   return p.docand==='1'?ids.every(id=>tags.includes(id)):ids.some(id=>tags.includes(id));
