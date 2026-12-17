@@ -334,7 +334,7 @@ function eligibility(b,phone=false){
   return badge(c.result+(b.pick.override?' · 보정':''),tone(c.result))+(c.result!=='진행 가능'?[...c.pending].sort(specificFirst).slice(0,phone?1:2).map(k=>`<a class="reason" href="${esc(qualURL(k))}">${esc(label(k))}</a>`).join(' ')+(c.pending.length>(phone?1:2)?`<small>+${c.pending.length-(phone?1:2)}</small>`:''):'');
 }
 // 12/17 요술: 할지 말지 버튼은 누구에게나 보이고, 누르면 로그인·권한 확인
-const decide=(b,small)=>{const c=b.pick.choice;return `<span class="decide${small?' small':''}">${btn(c==='진행'?'✓ 진행 중':'진행','go',b.id,'decideGo'+(c==='진행'?' on':''))}${btn(c==='패스'?'거절됨':'거절','drop',b.id,'decideDrop'+(c==='패스'?' on':''))}</span>`};
+const decide=(b,small)=>{const c=b.pick.choice;return `<span class="decide${small?' small':''}">${btn(c==='진행'?'✓ 진행 중 (취소)':'진행','go',b.id,'decideGo'+(c==='진행'?' on':''))}${btn(c==='패스'?'거절됨 (취소)':'거절','drop',b.id,'decideDrop'+(c==='패스'?' on':''))}</span>`};
 function canDecide(){
   if(!session.user){notify('진행·거절은 로그인 후 저장됩니다.',()=>session.signIn?.(),'Google 로그인');session.signIn?.();return false}
   if(!write()){notify(session.role==='pending'?'관리자 승인 대기 중 · 승인되면 누를 수 있습니다.':'권한 확인 중입니다. 잠시 후 다시 누르세요.');return false}
@@ -887,10 +887,11 @@ function action(act,v){
     case 'menu':menu();break;
     case 'go':
       if(!canDecide())break;
-      if(p.choice==='진행'){go(route('progress'));break}
+      if(p.choice==='진행'){savePick(b,{choice:null,stage:null},'진행 취소 · 미결정으로 돌림',()=>savePick(findBid(b.id),{choice:'진행',stage:p.stage??'진행결정'}));break}
       savePick(b,{choice:'진행',stage:'진행결정',pass_reason:''},'진행으로 옮겼습니다 · 진행 탭에서 보입니다.',()=>savePick(findBid(b.id),{choice:p.choice??null,stage:p.stage??null,pass_reason:p.pass_reason??''}));break;
     case 'drop':
       if(!canDecide())break;
+      if(p.choice==='패스'){savePick(b,{choice:null,stage:null,pass_reason:''},'거절 취소 · 목록에 다시 보임',()=>savePick(findBid(b.id),{choice:'패스',stage:'패스',pass_reason:p.pass_reason??''}));break}
       openSheet('거절 · '+b.title,select('사유 · 선택','reason',['선택 안 함','자격 미달','시담·지정업체','일정 안 맞음','금액 안 맞음','업무 안 맞음','기타'],'선택 안 함'),
         x=>savePick(b,{choice:'패스',stage:'패스',pass_reason:x.reason==='선택 안 함'?'':x.reason},'거절했습니다 · 목록에서 숨김',()=>savePick(findBid(b.id),{choice:p.choice??null,stage:p.stage??null,pass_reason:p.pass_reason??''})),'거절');
       break;
