@@ -409,3 +409,16 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 [data-theme=dark] .k-reg{color:#7aa7ff}[data-theme=dark] .k-doc{color:#4cd69a}[data-theme=dark] .k-exp{color:#f0c060}[data-theme=dark] .k-res{color:#b69cff}[data-theme=dark] .k-no{color:#ff8a5c}
 .kindLine{margin:-4px 0 12px;color:var(--sub);font-size:var(--small)}
 .newMark{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;line-height:1.6;vertical-align:middle}
+
+/* 진행 현황 패널 (12/17) */
+.panel.progress h3{font-size:14px;margin:16px 0 6px}
+.progHead{display:grid;gap:6px;margin-bottom:10px}
+.progHead .warn{color:var(--warn)}
+.progSteps{display:flex;flex-wrap:wrap;gap:4px;list-style:none;padding:0;margin:8px 0}
+.progSteps li{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--sunken);color:var(--muted)}
+.progSteps li.done{color:var(--ok);background:var(--ok-bg)}
+.progSteps li.now{color:#fff;background:var(--accent);font-weight:600}
+.progTable{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.progTable td,.progTable th{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.progCheck{list-style:none;padding:0;margin:4px 0}
+.progCheck li.done{color:var(--muted);text-decoration:line-through}

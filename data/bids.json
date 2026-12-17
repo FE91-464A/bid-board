@@ -160,6 +160,26 @@
 ]
 },
 {
+"id": "x1217-nc",
+"cat": "영상",
+"title": "2027년 NC 다이노스 창원NC파크 전광판 콘텐츠 제작 업체 선정",
+"org": "(주)엔씨다이노스",
+"amount": "추정가격 5,500만 원(VAT 별도)",
+"unit": "",
+"work": "창원NC파크 전광판 콘텐츠 제작(2027 시즌)",
+"deadline": "2026-12-17",
+"deadline_text": "입찰서 제출마감 2026-12-17 15:00",
+"link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01907816&bidPbancOrd=000",
+"source": "나라장터 원문(상세조회)",
+"region": "",
+"bid_no": "R26BK01907816-000",
+"day": "2026-12-17",
+"docs": "제안서·가격제안서·포트폴리오·사업자등록증·납세증명 등",
+"conds": "",
+"first_seen": "2026-12-17T11:57:45+09:00",
+"req": []
+},
+{
 "id": "b1215-03",
 "cat": "영상",
 "title": "2027시즌 영상 제작 대행",
@@ -5579,6 +5599,27 @@
 "quote": "직접생산확인증명서(인쇄물분야)"
 }
 ]
+},
+{
+"id": "x1212-hw",
+"cat": "사진",
+"title": "한화이글스 사진·영상 제작 (사진·영상 2건)",
+"org": "한화이글스",
+"amount": "",
+"unit": "",
+"work": "구단 사진·영상 제작",
+"deadline": "2026-12-14",
+"deadline_text": "제안 마감 2026-12-14 13:00 (사진 R26BK01870980 / 영상 R26BK01871031)",
+"link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01870980&bidPbancOrd=000",
+"source": "나라장터 원문",
+"region": "",
+"bid_no": "R26BK01870980 · R26BK01871031",
+"day": "2026-12-12",
+"docs": "",
+"conds": "",
+"closed": true,
+"first_seen": "2026-12-17T11:57:45+09:00",
+"req": []
 },
 {
 "id": "b1215-06",

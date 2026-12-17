@@ -24,7 +24,7 @@ const editLine=p=>p.updatedAt?`<small>최근 편집 ${esc(p.updatedName||'담당
 let firstVisit=true;
 const wide=matchMedia('(min-width: 1024px)');
 const media=matchMedia('(max-width: 780px)'), system=matchMedia('(prefers-color-scheme: dark)');
-let session={picks:new Map()},data=[],bids=[],sources=[],meta={},guide={},page='',id='',params={},visible=[],loaded=false;
+let prog={},session={picks:new Map()},data=[],bids=[],sources=[],meta={},guide={},page='',id='',params={},visible=[],loaded=false;
 let handleForm,noticeAction,toastAction,timer,activeSheet='',origin='',lastScroll=new Map(),loggedIn=false;
 const authorized=()=>!!session.user&&['admin','editor','viewer'].includes(session.role);
 const canCompare=()=>authorized()&&!!session.profile;
@@ -599,6 +599,38 @@ function progressPage(b){
     <div class="row">${link(make,'상세 페이지 만들기 ↗','button primary')}${link(BOARD+'/tree/main/bids','진행 공고 목록에서 열기 ↗','button')}</div>
     <small>처음 한 번 '만들기' → 열린 GitHub 화면에서 'Create' → 1분 안에 목록에 생김. 이미 있으면 새로 안 만듦.</small>`);
 }
+// 진행·접수 공고 현황 (data/progress.json, export_progress.py가 비공개 원본에서 공개 가능한 것만 뽑음)
+const mark=v=>v?'<span class="badge ok">완료</span>':'<span class="badge warn">대기</span>';
+const grid=(head,rows)=>rows.length?`<div class="progTable"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="muted">없음</p>';
+function progressPanel(b){
+  const g=prog[b.id];if(!g)return '';
+  const cur=g.stages.indexOf(g.stage),todo=g.yosul.filter(y=>!y.done),next=g.after.find(a=>!a.done);
+  const steps=`<ol class="progSteps">${g.stages.map((x,k)=>`<li class="${k<cur?'done':k===cur?'now':''}">${esc(x)}</li>`).join('')}</ol>`;
+  const head=`<div class="progHead">${badge(g.stage,cur>=g.stages.indexOf('접수 완료')?'ok':'warn')}
+    <div><b>요술 다음 할 일</b> ${todo.length?esc(todo[0].what)+' · '+esc(todo[0].due||'기한 미정'):'없음'}</div>
+    ${next?`<div><b>다음 일정</b> ${esc(next.step)} · ${esc(next.at||'일정 미확인')}</div>`:''}
+    ${g.risks[0]?`<div class="warn">⚠ ${esc(g.risks[0])}</div>`:''}</div>`;
+  const sc=g.score.items.length?grid(['항목','배점','현재 예상'],g.score.items.map(i=>[esc(i.name),i.max??'—',i.now??'미채점']))
+    :`<p class="muted">${esc(g.score.note||'평가표 원문 미확보')}</p>`;
+  const who=w=>g.checklist.filter(c=>c.who===w);
+  return panel('진행 현황 · 채점표·할 일',head+steps+
+    (g.receipts.length?'<h3>접수 기록</h3>'+grid(['무엇','접수 일시','번호·결과'],g.receipts.map(r=>[esc(r.what),esc(r.at),esc(r.no)])):'')+
+    '<h3>접수 이후 일정·할 일</h3>'+grid(['단계','일시','할 일','누가','상태'],g.after.map(a=>[esc(a.step),esc(a.at||'미확인'),esc(a.todo),esc(a.who),mark(a.done)]))+
+    '<h3>채점표</h3>'+(g.score.summary?`<p><b>${esc(g.score.summary)}</b></p>`:'')+sc+
+    (g.rounds.length?'<h3>채점 라운드</h3>'+grid(['라운드','날짜','점수'],g.rounds.map(r=>[esc(r.round),esc(r.date),esc(r.score||'예정')])):'')+
+    (g.deadlines.length?'<h3>단계별 마감</h3>'+grid(['무엇','일시'],g.deadlines.map(x=>[esc(x.what),esc(x.at)])):'')+
+    '<h3>요술이 할 것</h3>'+grid(['무엇','기한','상태'],g.yosul.map(y=>[esc(y.what),esc(y.due),mark(y.done)]))+
+    (g.files.length?'<h3>제출 파일·최신 버전</h3>'+grid(['파일','버전','상태'],g.files.map(f=>[esc(f.name),esc(f.version),esc(f.status)])):'')+
+    '<h3>준비 서류 체크리스트</h3>'+['AI팀','피클','요술'].filter(w=>who(w).length).map(w=>`<p><b>${w}</b></p><ul class="progCheck">${who(w).map(c=>`<li class="${c.done?'done':''}">${c.done?'☑':'☐'} ${esc(c.item)}</li>`).join('')}</ul>`).join('')+
+    `<small class="muted">갱신 ${esc(g.updated)}</small>`,'progress');
+}
+function publicProgress(){
+  const rows=Object.entries(prog).map(([k,g])=>[findBid(k),g]).filter(([b])=>b);
+  if(!rows.length)return '';
+  const AF=x=>x.stages.indexOf(x.stage)>=x.stages.indexOf('접수 완료');
+  const draw=list=>grid(['공고','단계','다음'],list.map(([b,g])=>{const n=g.after.find(a=>!a.done)||{};return [`<a href="${esc(detailURL(b))}">${esc(b.title)}</a><br><small>${esc(b.org)}</small>`,badge(g.stage,AF(g)?'ok':'warn'),esc([n.step,n.at].filter(Boolean).join(' · ')||'-')]}));
+  return panel('준비 중',draw(rows.filter(([,g])=>!AF(g))))+panel('접수 완료 → 후속 진행',draw(rows.filter(([,g])=>AF(g))));
+}
 function bidDetail(b){
   const from=backURL(),view=parse(from);
   const related=view.page==='qual'&&view.id?qualificationBids(view.id):null;
@@ -625,6 +657,7 @@ function bidDetail(b){
   return `<div class="detail"><div class="spread pager">${back()}<div class="row">${next(-1,'‹ 이전')} ${next(1,'다음 ›')}</div></div>
     <div class="heading"><h1>${esc(b.title)}</h1><p>${esc([b.org,b.tags.join('·'),sourceName(b)].join(' · '))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</p></div>
     <div class="detailGrid">${summary}<div class="detailBody">
+    ${progressPanel(b)}
     ${progressPage(b)}
     ${checkBlock(b)}
     ${panel('일정·제출물',timeline(b,rows))}
@@ -645,7 +678,7 @@ function gate(name){
 const progressRows=p=>bids.filter(b=>(b.pick.choice==='진행'||b.stage==='패스'||b.pick.star)&&(!p.mine||myBid(b))&&(!p.left||b.left.length)&&(!p.stage||p.stage===b.stage)&&(!p.week||insideWeek(b)))
   .sort((a,b)=>{const val=b=>({title:b.title,owner:b.pick.owner,stage:stages.indexOf(b.stage),left:b.left.length,due:b.safe?.at||Infinity,rank:+b.pick.rank||Infinity})[p.order||'rank'];return compare(val(a),val(b))*(p.direction==='desc'?-1:1)});
 function progress(){
-  if(!authorized())return gate('진행');
+  if(!authorized())return title('진행','진행·접수 공고 현황 (공고를 누르면 상세)')+publicProgress()+(session.user?'':panel('편집',account()));
   const all=progressRows({}),list=progressRows(params),table=params.view==='table';
   const group=[...stages,...(all.some(b=>b.stage==='미결정')?['미결정']:[])];
   const controls=title('진행','단계별 공고와 남은 서류를 확인하세요. 찜한 공고도 함께 표시됩니다.')+
@@ -1029,6 +1062,7 @@ async function boot(){
   data=mergeRows(raw);sources=orgs;meta=report;
   if(!location.hash.startsWith('#/'))history.replaceState(null,'','#/');
   origin=here();loaded=true;render();
+  load('progress').then(p=>{prog=p.items||{};render()}).catch(()=>{});
   if(meta.has_qual_guide)load('qual_guide').then(g=>{guide=g;if(page==='qual')render()}).catch(()=>{});
   startAuth(state=>{
     if(session.user?.uid!==state.user?.uid||session.role!==state.role){
