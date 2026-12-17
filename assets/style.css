@@ -422,3 +422,7 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 .progTable td,.progTable th{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .progCheck{list-style:none;padding:0;margin:4px 0}
 .progCheck li.done{color:var(--muted);text-decoration:line-through}
+.progTable table{min-width:0}
+.progTable thead,.progTable th{position:static!important;top:auto!important;transform:none!important}
+.progTable tr{display:table-row!important}
+.progTable td,.progTable th{display:table-cell!important}
