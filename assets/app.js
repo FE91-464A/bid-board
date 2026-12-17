@@ -587,6 +587,18 @@ function channels(source){
   if(/나라장터|G2B/i.test(text)&&!parsed.no.includes('전자'))modes.push('전자');
   return unique(modes).filter(m=>!(m==='우편'&&modes.includes('등기')||m==='온라인'&&modes.includes('전자')));
 }
+// 진행 공고 상세 페이지(비공개 저장소). 공개 사이트엔 링크만 둔다 — 채점표·서류는 GitHub 로그인 뒤에만 보임.
+const BOARD='https://github.com/FE91-464A/ai-team-board';
+function progressPage(b){
+  if(!write()||b.pick.choice!=='진행')return '';
+  const folder=((b.org||'').replace(/\(.*?\)/g,'').replace(/[^0-9A-Za-z가-힣_-]/g,'').slice(0,12)+'_'+String(b.id).replace(/[^0-9A-Za-z_-]/g,'')).slice(0,40);
+  const due=(b.deadline||'').slice(0,10);
+  const title=`[진행공고] ${folder} | ${cleanText(b.title).replaceAll('|','/')} | ${due} | ${cleanText(b.org).replaceAll('|','/')}`;
+  const make=BOARD+'/issues/new?'+new URLSearchParams({title,body:'공고 사이트 진행 버튼에서 생성 요청. 원문: '+(b.link||'')});
+  return panel('진행 상세 페이지',`<p>채점표·마감·제출 파일·준비 서류·요술 할 일을 한 페이지로. 비공개 저장소라 GitHub 로그인 필요.</p>
+    <div class="row">${link(make,'상세 페이지 만들기 ↗','button primary')}${link(BOARD+'/tree/main/bids/'+encodeURIComponent(folder),'상세 페이지 열기 ↗','button')}${link(BOARD+'/tree/main/bids','진행 공고 목록 ↗','text')}</div>
+    <small>처음 한 번 '만들기' → 열린 GitHub 화면에서 'Create' → 1분 안에 페이지 생성</small>`);
+}
 function bidDetail(b){
   const from=backURL(),view=parse(from);
   const related=view.page==='qual'&&view.id?qualificationBids(view.id):null;
@@ -613,6 +625,7 @@ function bidDetail(b){
   return `<div class="detail"><div class="spread pager">${back()}<div class="row">${next(-1,'‹ 이전')} ${next(1,'다음 ›')}</div></div>
     <div class="heading"><h1>${esc(b.title)}</h1><p>${esc([b.org,b.tags.join('·'),sourceName(b)].join(' · '))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</p></div>
     <div class="detailGrid">${summary}<div class="detailBody">
+    ${progressPage(b)}
     ${checkBlock(b)}
     ${panel('일정·제출물',timeline(b,rows))}
     ${panel('작업 내용',`<p>${esc(b.work)||'과업지시서 확인 필요'}</p>${line('금액',esc(b.amount))}${line('건당 단가·산식',citation(b.unit)||original(b,'첨부 확인 ↗'))}`)}
