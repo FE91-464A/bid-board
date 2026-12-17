@@ -38,6 +38,9 @@ SHOOT = ['촬영', '중계', '카메라', '사진']
 NO_METHOD = '시담'
 
 
+CANCELED_NO = {'R26BK01899002'}  # 12/17 광안리어방축제 어방민속마을 조성(001차 취소공고 확인)
+
+
 def shut(it):
     return any(NO_METHOD in str(it.get(k) or '') for k in ('bidMethdNm', 'cntrctCnclsMthdNm', 'sucsfbidMthdNm'))
 
@@ -140,7 +143,9 @@ def main():
         if not key:
             print('키 없음(DATA_GO_KR_KEY) — 종료, 파일 안 바꿈'); return 0
         items, total = fetch(key); mode = 'api'
-    items = [i for i in items if '취소' not in (i.get('ntceKindNm') or '') and not shut(i)]
+    # 취소공고가 나온 공고번호는 이전 차수까지 통째로 뺌 + 수동 제외 목록
+    canceled = {i.get('bidNtceNo') for i in items if '취소' in (i.get('ntceKindNm') or '')} | CANCELED_NO
+    items = [i for i in items if i.get('bidNtceNo') not in canceled and not shut(i)]
     best = {}
     for i in items:  # 같은 공고번호는 최신 차수만
         no = i.get('bidNtceNo')
@@ -150,7 +155,8 @@ def main():
     old = json.load(open(OUT)).get('bids', []) if os.path.exists(OUT) else []
     cut = (datetime.now(KST) - timedelta(days=KEEP_DAYS)).strftime('%Y-%m-%d')
     merged = {}
-    old = [r for r in old if NO_METHOD not in r.get('conds', '') and cat_of(r['title'])]  # 규칙 생기기 전 쌓인 것도 뺌
+    old = [r for r in old if NO_METHOD not in r.get('conds', '') and cat_of(r['title'])]
+    old = [r for r in old if r['bid_no'].rsplit('-', 1)[0] not in canceled]  # 규칙 생기기 전 쌓인 것도 뺌
     for r in old + new:
         root = r['bid_no'].rsplit('-', 1)[0]
         prev = merged.get(root)
