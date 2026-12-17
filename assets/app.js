@@ -596,8 +596,8 @@ function progressPage(b){
   const title=`[진행공고] ${folder} | ${cleanText(b.title).replaceAll('|','/')} | ${due} | ${cleanText(b.org).replaceAll('|','/')}`;
   const make=BOARD+'/issues/new?'+new URLSearchParams({title,body:'공고 사이트 진행 버튼에서 생성 요청. 원문: '+(b.link||'')});
   return panel('진행 상세 페이지',`<p>채점표·마감·제출 파일·준비 서류·요술 할 일을 한 페이지로. 비공개 저장소라 GitHub 로그인 필요.</p>
-    <div class="row">${link(make,'상세 페이지 만들기 ↗','button primary')}${link(BOARD+'/tree/main/bids/'+encodeURIComponent(folder),'상세 페이지 열기 ↗','button')}${link(BOARD+'/tree/main/bids','진행 공고 목록 ↗','text')}</div>
-    <small>처음 한 번 '만들기' → 열린 GitHub 화면에서 'Create' → 1분 안에 페이지 생성</small>`);
+    <div class="row">${link(make,'상세 페이지 만들기 ↗','button primary')}${link(BOARD+'/tree/main/bids','진행 공고 목록에서 열기 ↗','button')}</div>
+    <small>처음 한 번 '만들기' → 열린 GitHub 화면에서 'Create' → 1분 안에 목록에 생김. 이미 있으면 새로 안 만듦.</small>`);
 }
 function bidDetail(b){
   const from=backURL(),view=parse(from);
