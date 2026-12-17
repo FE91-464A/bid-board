@@ -1,4 +1,4 @@
-import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,schedule,submission,locate,mergeRows,decorate} from './model.js';
+import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,schedule,submission,locate,mergeRows,decorate,DOCTAGS,needDocs} from './model.js';
 import {startAuth} from './auth.js';
 
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('#sheet'), bar=$('#bar');
@@ -122,7 +122,22 @@ const missing=(b,k)=>k==='unit'?b.rate==null:k==='org'?!b.org:k==='region'?regio
 // Board location follows G. Eligibility still uses the original restrictions.
 const regionText=b=>regions.find(r=>b.region.includes(r))||regions.find(r=>b.org.includes(r))||(/전국/.test(b.region)?'전국':'미확인');
 const category=b=>b.cat==='행사기획'?'행사':b.cat;
-const currentSort=p=>[Object.hasOwn(sortNames,p.sort)?p.sort:'deadline',p.dir==='desc'?'desc':'asc'];
+const docNames=new Map(DOCTAGS.filter(([,name])=>typeof name==='string'));
+const docIds=p=>authorized()?unique((p.docs||'').split(',')).filter(id=>docNames.has(id)):[];
+const onlyDocs=p=>authorized()&&p.docmode==='only';
+const docCache=new WeakMap();
+function requiredDocs(b){
+  if(!docCache.has(b))docCache.set(b,needDocs(b));
+  return docCache.get(b);
+}
+function matchesDocs(b,p){
+  const ids=docIds(p);
+  if(onlyDocs(p))return !!b.req?.length&&requiredDocs(b).every(id=>ids.includes(id));
+  if(!ids.length)return true;
+  const tags=requiredDocs(b);
+  return p.docand==='1'?ids.every(id=>tags.includes(id)):ids.some(id=>tags.includes(id));
+}
+const currentSort=p=>docIds(p).length?['deadline','asc']:[Object.hasOwn(sortNames,p.sort)?p.sort:'deadline',p.dir==='desc'?'desc':'asc'];
 const gaps=b=>b.check?.result==='진행 가능'?0:b.check?.gapCount||-1;
 const omitTypes={'직접생산':/^직접생산/,'업종코드':/^업종/,'법인':/^법인/};
 const generic=k=>['기타','업종_기타','기타 업종'].includes(k);
@@ -142,15 +157,17 @@ function matches(b,p){
   if(p.result&&!values(p,'result').includes(resultOf(b))||p.fresh&&!fresh(b)||p.star&&!b.pick.star||p.shoot&&!/촬영|사진/.test(b.work+b.title))return false;
   if(p.requires&&!keysOf(b).includes(p.requires))return false;
   if(p.gap!=null&&(!b.check||b.closed||(p.gap==='2'?gaps(b)<2:gaps(b)!==+p.gap)))return false;
-  return true;
+  return matchesDocs(b,p);
 }
 function listFor(path,p){
   const [k,d]=currentSort(p),dir=d==='desc'?-1:1;
   const list=bids.filter(b=>(!cats[path]||category(b)===cats[path])&&matches(b,p));
+  const byDocs=docIds(p).length>0;
   const value=new Map(list.map(b=>[b,fieldsForSort(b)[k]]));
   return list.sort((a,b)=>
+    (byDocs&&Number(a.closed)-Number(b.closed))||
     Number(missing(a,k))-Number(missing(b,k))||
-    (k==='deadline'&&dir===1&&Number(a.closed)-Number(b.closed))||
+    (!byDocs&&k==='deadline'&&dir===1&&Number(a.closed)-Number(b.closed))||
     dir*compare(value.get(a),value.get(b))||compare(a.title,b.title));
 }
 const natural=k=>['amount','unit','first'].includes(k)?'desc':'asc';
@@ -196,7 +213,7 @@ function filterSummary(p,total,extra=''){
     (()=>{const [k,d]=currentSort(p),custom=!(k==='deadline'&&d==='asc');
       return btn('정렬: '+sortText(k,d)+' ▾','sort','',custom?'chip active':'chip')+(custom?btn('정렬 해제 ✕','chooseSort','deadline|asc','chip','aria-label="정렬 해제"'):'');})();
   const count=`<b class="count">${visible.length}건</b>`;
-  const conditions=chips.length?parts.join('')+btn('','filter','','text moreFilters','hidden')+btn('필터 모두 해제','clearFilters','','text'):'<span>· 모든 공고</span>';
+  const conditions=chips.length?parts.join('')+btn('','filter','','text moreFilters','hidden')+btn('필터 모두 해제','clearFilters','','text'):(docIds(p).length||onlyDocs(p))?'<span>· 서류 필터 적용 중</span>':'<span>· 모든 공고</span>';
   if(wide.matches&&!media.matches)return `<div class="toolbar row">${buttons}
     ${chips.length?'<div class="conditions">'+conditions+'</div>':''}<span class="extra">${extra}</span>${count}<span class="total">${total}</span></div>`;
   const compact=!chips.length&&media.matches;
@@ -341,15 +358,37 @@ function canDecide(){
   return true;
 }
 const star=b=>write()?btn(b.pick.star?'★ 찜':'☆ 찜','star',b.id,'text star'):'';
-function listRow(b,phone){
+function docFilter(p){
+  if(!authorized())return '';
+  const ids=docIds(p),only=onlyDocs(p),and=p.docand==='1';
+  const counts=new Map();
+  for(const b of available())for(const id of requiredDocs(b))counts.set(id,(counts.get(id)||0)+1);
+  const toggle=(text,act,v,on)=>btn(text,act,v,'chip'+(on?' active':''),`aria-pressed="${on}"`);
+  const chips=[...docNames].map(([id,name])=>toggle(esc(name)+' <b>'+(counts.get(id)||0)+'</b>','docToggle',id,ids.includes(id))).join('');
+  const excluded=only?bids.filter(b=>!b.req?.length&&matches(b,{...p,docs:'',docmode:''})):[];
+  return `<section class="docFilter" aria-label="서류로 거르기">
+    <div class="docModes"><h2>서류로 거르기</h2><small>마감 전 공고 수</small>
+      ${ids.length||only?btn('초기화','docReset','','text'):''}</div>
+    <div class="docModes">${toggle('이 서류가 필요한 공고','docMode','need',!only)}
+      ${toggle('이 서류만 있으면 되는 공고','docMode','only',only)}
+      ${only?`<small>보유한 서류를 선택하세요 · 조건 정리 전 ${excluded.length}건 제외 (마감 전 ${excluded.filter(b=>!b.closed).length}건)</small>`:toggle(and?'AND · 모두 필요':'OR · 하나 이상','docAnd','',and)}</div>
+    <div class="docStrip strip">${chips}</div></section>`;
+}
+function rowDocs(b,ids){
+  if(!authorized())return '';
+  const tags=requiredDocs(b).map(id=>btn(esc(id),'docSingle',id,'docTag'+(ids.includes(id)?' active':''),`title="${esc(docNames.get(id))} 필요 공고 보기"`)).join('');
+  const pending=!b.req?.length?'<small>조건 정리 전</small>':'';
+  return tags||pending?`<div class="rowDocs">${pending}${tags}</div>`:'';
+}
+function listRow(b,phone,ids){
   const target=esc(detailURL(b)),cl=b.closed?'past':'',name=`<a class="bidTitle" href="${target}">${esc(b.title)}</a>`;
   if(phone)return `<article class="bidCard ${cl}" data-href="${target}">
-    <div class="row tiny">${eligibility(b,true)}${esc(category(b))} ${flags(b)}</div>${name}
+    <div class="row tiny">${eligibility(b,true)}${esc(category(b))} ${flags(b)}</div>${name}${rowDocs(b,ids)}
     <div class="sub">${esc(b.org)} · ${esc(regionText(b))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</div>
     <div class="spread"><div class="money">${amount(b)}${b.rate!=null?`<small>${esc(b.unit.split('=')[0])}</small>`:''}</div><div class="due">${due(b)}${star(b)}</div></div>${decide(b,true)}</article>`;
   return `<tr class="${cl}" data-href="${target}">
     <td><div class="row tiny">${eligibility(b)}</div></td><td>${esc(category(b))}</td>
-    <td>${flags(b)} ${name}<small class="clip" title="${esc(b.work)}">${esc(b.work)}</small></td>
+    <td>${flags(b)} ${name}<small class="clip" title="${esc(b.work)}">${esc(b.work)}</small>${rowDocs(b,ids)}</td>
     <td>${esc(b.org)} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</td>
     <td>${esc(regionText(b))}</td><td class="money">${amount(b)}</td>
     <td title="${esc(b.unit)}">${b.rate!=null?esc(b.unit.split('=')[0]):'<span class="muted formula">산식 확인</span>'}</td>
@@ -471,13 +510,14 @@ function fitBoard(){
 function board(){
   const p=applied(),[sort,dir]=currentSort(p),phone=media.matches;
   visible=listFor('',p);
-  const active=pairs(p);
+  const active=pairs(p),ids=docIds(p);
+  const head=(!page&&!active.length?fitBoard():'')+docFilter(p);
   const chip=(title,path,target,on,offPath=page,off=null)=>{
     const filters=cats[path]?{...target,cat:cats[path]}:target;
     return [title,bids.filter(b=>matches(b,filters)).length,on&&off?route(offPath,off):route(path,target),on,on&&off];
   };
   const items=[
-    chip('전체','',withoutFilters(p),!page&&!active.length),
+    chip('전체','',{...withoutFilters(p),docs:'',docmode:'',docand:''},!page&&!active.length&&!ids.length&&!onlyDocs(p)),
     chip('오늘 마감',page,{...p,due:'오늘'},p.due==='오늘',page,{...p,due:''}),
     chip('이번 주',page,{...p,due:'이번 주'},p.due==='이번 주',page,{...p,due:''})
   ];
@@ -502,14 +542,14 @@ function board(){
   const controls=`<div class="overview strip">${overview}${wide.matches&&!phone?'':`<span class="total">지금 보는 ${visible.length}건 ${total}</span>`}${btn(seen()?'여기까지 봤음 갱신':'여기까지 봤음','seen','','chip')}</div>
     ${introWide?filterSummary(p,total,introBody):filterSummary(p,total)+'<div class="intro strip">'+introBody+'</div>'}`;
   if(!visible.length){
+    if(ids.length||onlyDocs(p))return head+controls+info('조건에 맞는 공고가 없습니다. '+btn('서류 필터 초기화','docReset','','text'));
     const hidden=bids.filter(b=>matchQuery(b,p.q)).length;
-    return controls+info('조건에 맞는 공고 0건 · 위 ✕로 하나씩 빼 보세요'+(hidden&&active.length?`<p>숨겨진 공고 ${hidden}건</p>`:'')+(meta.failed?.length?`<p><a href="#/sources">수집 실패 ${meta.failed.length}곳 · 누락 가능 ›</a></p>`:''));
+    return head+controls+info('조건에 맞는 공고 0건 · 위 ✕로 하나씩 빼 보세요'+(hidden&&active.length?`<p>숨겨진 공고 ${hidden}건</p>`:'')+(meta.failed?.length?`<p><a href="#/sources">수집 실패 ${meta.failed.length}곳 · 누락 가능 ›</a></p>`:''));
   }
   const rows=visible.map((b,i)=>{
     const boundary=sort==='first'&&fresh(b)&&!fresh(visible[i-1]||{})?`<div class="divider">지난 확인 이후 새 공고</div>`:'';
-    return (boundary&&!phone?`<tr><td colspan="9">${boundary}</td></tr>`:boundary)+listRow(b,phone);
+    return (boundary&&!phone?`<tr><td colspan="9">${boundary}</td></tr>`:boundary)+listRow(b,phone,ids);
   }).join('');
-  const head=!page&&!pairs(p).length?fitBoard():'';
   return head+controls+(phone?`<div class="cards">${rows}</div>`:`<div class="tableWrap"><table class="board ${p.density?'roomy':''}"><colgroup>${[14,5,25,11,7,12,8,10,8].map(w=>`<col style="width:${w}%">`).join('')}</colgroup>
     <thead><tr>${Object.keys(sortNames).slice(0,-1).map(k=>sortedHead(k,sort,dir)).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`);
 }
@@ -992,6 +1032,9 @@ function calendar(b){
 
 function action(act,v){
   const [bidId,key]=v.split('|'),b=findBid(bidId),p=b?.pick;
+  if(['sort','sortBy','chooseSort'].includes(act)&&listing()&&docIds(params).length){
+    notify('서류 선택을 해제하면 정렬을 변경할 수 있습니다.');return;
+  }
   switch(act){
     case 'close':sheet.close();break;
     case 'menu':menu();break;
@@ -1010,6 +1053,28 @@ function action(act,v){
     case 'theme':setTheme(v);break;
     case 'toggleTheme':if(!longPress)setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');longPress=false;break;
     case 'search':openSheet('공고 검색',field('공고명·발주처·공고번호','q',params.q,'search','autofocus'),x=>search(x.q),'검색');break;
+    case 'docMode':case 'docToggle':case 'docSingle':case 'docAnd':case 'docReset':{
+      if(!authorized())break;
+      let ids=docIds(params),mode=onlyDocs(params)?'only':'need',and=params.docand==='1';
+      if(mode==='only')ownedSelection=ids;
+      if(act==='docReset')ownedSelection=undefined;
+      if(act==='docMode'){
+        if(mode===v)break;
+        mode=v;
+        if(mode==='only'){
+          const req=FIXABLE.filter(key=>status(profileRow(key))==='보유').map(key=>({key}));
+          ids=ownedSelection??['나라장터',...needDocs({req})];
+        }
+        and=false;
+      }else if(act==='docToggle')ids=ids.includes(v)?ids.filter(id=>id!==v):[...ids,v];
+      else if(act==='docAnd')and=!and;
+      else {mode='need';ids=act==='docSingle'?[v]:[];and=false}
+      const hash=route(page,{...params,docs:ids.join(','),docmode:act==='docReset'?'':mode,docand:and?'1':''});
+      docFocus={act:act==='docSingle'?'docToggle':act,v,jump:act==='docSingle'};
+      if(hash===here())restoreDocFocus();
+      else go(hash);
+      break;
+    }
     case 'sort':sortUI();break;
     case 'filter':filters();break;
     case 'intro':keep('intro','1');render();break;
@@ -1136,9 +1201,11 @@ function render(){
   header();
   if(active){const input=bar.querySelector('input');input.value=text;input.focus({preventScroll:true})}
   main.className=listing()?'listing':'';
+  const docScroll=$('.docStrip')?.scrollLeft||0;
   main.innerHTML=listing()?board():b?bidDetail(b):page==='progress'?progress():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
   if(expanded.length)main.querySelectorAll('.detail details').forEach((el,i)=>{el.open=!!expanded[i]});
   if(openGroups.length)main.querySelectorAll('.recurring').forEach(el=>el.open=openGroups.includes(el.dataset.group));
+  if(docScroll&&$('.docStrip'))$('.docStrip').scrollLeft=docScroll;
   if(listing())fitConditions();
   document.title=(b?.title||main.querySelector('h1')?.textContent||cats[page]||'전체 공고')+' · 공고 보드';
 }
@@ -1178,11 +1245,22 @@ main.ondrop=e=>{
   drag=null;
 };
 main.ondragend=()=>drag=null;
+let docFocus,ownedSelection;
+function restoreDocFocus(){
+  const {act,v,jump}=docFocus;
+  docFocus=null;
+  const panel=$('.docFilter');
+  if(!panel)return;
+  const el=[...panel.querySelectorAll('button')].find(x=>x.dataset.act===act&&x.dataset.v===v)||panel.querySelector('[data-act=docMode]');
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(jump)panel.scrollIntoView({block:'start'});
+}
 history.scrollRestoration='manual';
 window.addEventListener('hashchange',()=>{
   if(listing()&&loaded){keep('intro','1');firstVisit=false}
   lastScroll.set(origin,scrollY);origin=here();sheet.close();render();
-  scrollTo(0,lastScroll.get(origin)||0);
+  if(docFocus)restoreDocFocus();else scrollTo(0,lastScroll.get(origin)||0);
 });
 media.onchange=()=>render();
 wide.onchange=()=>{if(listing())render()};
@@ -1201,7 +1279,7 @@ async function boot(){
   if(meta.has_qual_guide)load('qual_guide').then(g=>{guide=g;if(page==='qual')render()}).catch(()=>{});
   startAuth(state=>{
     if(session.user?.uid!==state.user?.uid||session.role!==state.role){
-      fitView='';
+      fitView='';ownedSelection=undefined;
       if(sheet.open)sheet.close();
       alertBox('');$('#toast').hidden=true;toastAction=null;
     }

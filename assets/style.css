@@ -508,3 +508,24 @@ td .decide.small{display:inline-flex;margin:0 0 0 6px}
   .fitProfile small{flex:1 0 70%}
   .fit.locked{flex-direction:column;align-items:flex-start}
 }
+
+.docFilter{margin:20px 0 0;padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);scroll-margin-top:96px}
+.docModes,.docStrip,.rowDocs{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.docModes{margin-bottom:10px;gap:8px}
+.docModes h2{font-size:16px;margin:0}
+.docModes small,.rowDocs small{margin:0;color:var(--sub)}
+.docModes .text{margin-left:auto}
+.docStrip b{color:var(--sub)}
+.docStrip .active b{color:inherit}
+.rowDocs{margin-top:6px;gap:4px}
+.docTag{padding:2px 6px;border-radius:5px;font-size:12px;line-height:1.5}
+.docTag:not(.active){background:var(--sunken);color:var(--sub);border-color:transparent}
+.docTag:hover{color:var(--accent);border-color:var(--accent)}
+.docFilter button{scroll-margin-block:96px}
+@media(max-width:899.98px){
+  .docFilter{padding:12px}
+  .docModes{gap:6px}
+  .docStrip{margin-inline:0;flex-wrap:nowrap;padding:3px 2px 6px}
+  .docStrip .chip{min-height:36px}
+  .docTag{padding:4px 7px}
+}
