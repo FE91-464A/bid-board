@@ -27,7 +27,14 @@ INCLUDE = {
     '행사기획': ['행사', '기념식', '박람회', '페스티벌', '축제', '시상식', '포럼'],
 }
 EXCLUDE = ['CCTV', 'cctv', '영상정보처리', '영상감시', '영상장비', '영상판독', '의료영상', '영상회의', '영상분석', '항공사진측량',
-           '정사영상', '위성영상', '촬영장비', '유지보수', '청소', '경비', '급식', '공사', '설계', '감리', '측량', '임대']
+           '정사영상', '위성영상', '촬영장비', '유지보수', '청소', '경비', '급식', '공사', '설계', '감리', '측량', '임대',
+           '수리', '주차', '통근버스', '판독', '운송']
+# 12/17 요술 상시 규칙: 전자시담·수의시담·다자간수의시담 = 계약대상자 이미 정해진 공고 → 아예 안 띄움
+NO_METHOD = '시담'
+
+
+def shut(it):
+    return any(NO_METHOD in str(it.get(k) or '') for k in ('bidMethdNm', 'cntrctCnclsMthdNm', 'sucsfbidMthdNm'))
 
 
 def http_json(params, retries=2):
@@ -105,7 +112,7 @@ def to_row(it, today):
         'deadline': clse[:10], 'deadline_text': ('입찰서 제출마감 ' + clse) if clse else '마감 확인 필요',
         'link': f'https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo={no}&bidPbancOrd={ord_}',
         'source': '나라장터 자동수집(공식 API)', 'region': '', 'bid_no': f'{no}-{ord_}',
-        'day': today, 'docs': '', 'conds': ' / '.join(x for x in [it.get('cntrctCnclsMthdNm'), it.get('sucsfbidMthdNm')] if x),
+        'day': today, 'docs': '', 'conds': ' / '.join(x for x in [it.get('cntrctCnclsMthdNm'), it.get('sucsfbidMthdNm'), it.get('bidMethdNm')] if x),
         'first_seen': today + 'T00:00:00+09:00', 'req': [],
         '_key': f"{no}-{ord_}|{clse[:10]}|{it.get('asignBdgtAmt') or it.get('presmptPrce') or ''}",  # 중복 키(공고루틴 기준 1)
     }
@@ -121,7 +128,7 @@ def main():
         if not key:
             print('키 없음(DATA_GO_KR_KEY) — 종료, 파일 안 바꿈'); return 0
         items, total = fetch(key); mode = 'api'
-    items = [i for i in items if '취소' not in (i.get('ntceKindNm') or '')]
+    items = [i for i in items if '취소' not in (i.get('ntceKindNm') or '') and not shut(i)]
     best = {}
     for i in items:  # 같은 공고번호는 최신 차수만
         no = i.get('bidNtceNo')
@@ -131,6 +138,7 @@ def main():
     old = json.load(open(OUT)).get('bids', []) if os.path.exists(OUT) else []
     cut = (datetime.now(KST) - timedelta(days=KEEP_DAYS)).strftime('%Y-%m-%d')
     merged = {}
+    old = [r for r in old if NO_METHOD not in r.get('conds', '') and r.get('cat')]  # 규칙 생기기 전 쌓인 것도 뺌
     for r in old + new:
         root = r['bid_no'].rsplit('-', 1)[0]
         prev = merged.get(root)
