@@ -1,4 +1,4 @@
-import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,schedule,submission,mergeRows,decorate} from './model.js';
+import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,schedule,submission,locate,mergeRows,decorate} from './model.js';
 import {startAuth} from './auth.js';
 
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('#sheet'), bar=$('#bar');
@@ -359,6 +359,48 @@ function sortedHead(key,sort,dir,text=sortLabel(key),act='sortBy'){
   const on=key===sort,reset=on&&act==='sortBy'&&!(sort==='deadline'&&dir==='asc');
   return `<th aria-sort="${on?(dir==='desc'?'descending':'ascending'):'none'}">${btn(text+(on?(dir==='desc'?' ▼':' ▲'):' ↕')+(reset?' <span class="unsort">✕</span>':''),act,key,on?'text active':'text',reset?'title="다시 누르면 정렬 해제"':'')}</th>`;
 }
+
+// 12/17 요술: 첫 화면 = 내 서류 기준 판정 3칸. 서류 부족은 '보완', 분야·소재지·법인 같은 못 바꾸는 것만 '불가'.
+const FIXABLE=['직접생산확인','중소기업_확인서','신용평가등급','유사실적','인력_요건','장비_요건','업종_3244','업종_3230','업종_9901_9999','업종_기타'];
+const NEUTRAL=['기타','공동수급_불허','현장설명회_필참'];
+const MYDOCS=[['직접생산확인','직접생산확인'],['중소기업_확인서','중소기업확인서'],['신용평가등급','신용평가등급'],['유사실적','유사실적 증명'],['업종_3244','영상물제작업 3244'],['업종_3230','독립제작사 3230'],['업종_9901_9999','행사대행 9901·9999'],['인력_요건','인력 요건'],['장비_요건','장비 요건']];
+function fit(b){
+  if(b.closed||b.pick.choice==='패스')return null;
+  const o=b.pick.override?.value;
+  if(o==='불가')return {box:'no',why:['판정 보정: '+(b.pick.override.note||'불가')]};
+  if(o==='진행 가능')return {box:'go',why:[],extra:0};
+  if(!b.req.length)return {box:'fix',why:['조건 정리 전'],unknown:true};
+  const c=judge(b.req,session.profile||{rows:[]});
+  const hard=[],need=[];let extra=0;
+  if(b.missed)hard.push((b.missed.kind||'사전 절차')+' 기한 지남');
+  for(const x of c.checks){
+    if(NEUTRAL.includes(x.key)){if(x.key==='기타')extra++;continue}
+    if(!x.score)continue;
+    if(x.key==='지역_제한'){x.current==='없음'?hard.push('지역 제한'+(locate(x.detail).length?' · '+locate(x.detail).join('·'):'')):need.push('지역 확인');continue}
+    if(x.key==='법인_한정'){hard.push('법인만 참가');continue}
+    const k=FIXABLE.includes(x.key)||x.key.startsWith('업종')?chipLabel(b,x.key):label(x.key);
+    need.push(k+(x.current==='확인 필요'||x.current==='대체 확인 필요'?' ?':''));
+  }
+  if(hard.length)return {box:'no',why:unique(hard)};
+  if(need.length)return {box:'fix',why:unique(need),extra};
+  return {box:'go',why:[],extra};
+}
+function fitBoard(){
+  if(!authorized())return `<section class="fit locked"><div><b>내 서류 기준 판정</b><p>로그인하면 지금 넣을 수 있는 공고 · 보완하면 되는 공고 · 불가 공고를 서류 기준으로 나눠 보여 줍니다.</p></div>${session.user?'':btn('Google 로그인','login','','primary')}</section>`;
+  const prof=session.profile||{rows:[]};
+  const rows=bids.map(b=>({b,f:fit(b)})).filter(x=>x.f);
+  const box={go:[],fix:[],no:[]};for(const x of rows)box[x.f.box].push(x);
+  for(const k in box)box[k].sort((a,c)=>(a.b.safe?.at||9e15)-(c.b.safe?.at||9e15));
+  const sum=xs=>{const p=xs.filter(x=>Number.isFinite(x.b.cost));return money(p.reduce((v,x)=>v+x.b.cost,0))};
+  const docState=k=>{const r=prof.rows?.find(x=>profileKey(x)===k);const st=status(r);return st==='보유'?'있음':st==='없음'||st==='만료'?'없음':'모름'};
+  const docs=MYDOCS.map(([k,t])=>{const st=docState(k);return `<button type="button" class="doc ${st==='있음'?'have':st==='없음'?'lack':'unk'}" data-act="docCycle" data-v="${k}" ${admin()?'':'disabled'} title="누르면 있음 → 없음 → 모름 순서로 바뀜"><i></i>${esc(t)}<b>${st}</b></button>`}).join('');
+  const need={};for(const x of box.fix)for(const w of x.f.why)need[w]=(need[w]||0)+1;
+  const top=Object.entries(need).sort((a,c)=>c[1]-a[1]).slice(0,4).map(([w,n])=>`<span class="needTop">${esc(w.replace(/ \?$/,''))} <b>${n}곳</b></span>`).join('');
+  const card=({b,f})=>`<a class="fitCard" href="${esc(detailURL(b))}"><div class="fitTop"><span class="fitDue">${due(b)}</span><b class="fitMoney">${esc(money(b.cost))}</b></div><div class="fitTitle">${esc(b.title)}</div><div class="fitOrg">${esc(b.org||'')} · ${esc(category(b))}</div>${f.why.length?`<div class="fitWhy">${f.why.map(w=>`<span class="tag ${f.box}">${esc(w)}</span>`).join('')}</div>`:''}${f.extra?`<small class="fitExtra">원문 조건 ${f.extra}개 확인</small>`:''}</a>`;
+  const col=(k,title,hint)=>{const xs=box[k],more=xs.length>6;return `<section class="fitCol ${k}"><header><span class="fitLabel">${title}</span><div class="fitNum"><b>${xs.length}</b>건</div><div class="fitSum">${sum(xs)}</div><small>${hint}</small>${k==='fix'&&top?`<div class="needs">${top}</div>`:''}</header><div class="fitList">${xs.slice(0,more&&!params['fit_'+k]?6:xs.length).map(card).join('')||'<p class="fitEmpty">없음</p>'}</div>${more?`<a class="fitMore" href="${esc(route(page,{...params,['fit_'+k]:params['fit_'+k]?'':1}))}">${params['fit_'+k]?'접기':'전체 '+xs.length+'건 보기'}</a>`:''}</section>`};
+  return `<section class="fit"><div class="fitProfile"><div><b>내 서류</b><small>${esc(prof.region||'소재지 미입력')} · 나라장터 등록 · ${admin()?'눌러서 바꾸면 바로 다시 판정':'관리자만 변경'}</small></div><div class="docs">${docs}</div></div>
+  <div class="fitCols">${col('go','지금 넣을 수 있음','서류 기준 막힘 없음')}${col('fix','보완하면 가능','모자란 서류 · ?는 보유 여부 모름')}${col('no','불가','소재지·법인·기한 등 못 바꾸는 이유')}</div></section>`;
+}
 function board(){
   const p=applied(),[sort,dir]=currentSort(p),phone=media.matches;
   visible=listFor('',p);
@@ -400,7 +442,8 @@ function board(){
     const boundary=sort==='first'&&fresh(b)&&!fresh(visible[i-1]||{})?`<div class="divider">지난 확인 이후 새 공고</div>`:'';
     return (boundary&&!phone?`<tr><td colspan="9">${boundary}</td></tr>`:boundary)+listRow(b,phone);
   }).join('');
-  return controls+(phone?`<div class="cards">${rows}</div>`:`<div class="tableWrap"><table class="board ${p.density?'roomy':''}"><colgroup>${[14,5,25,11,7,12,8,10,8].map(w=>`<col style="width:${w}%">`).join('')}</colgroup>
+  const head=!page&&!pairs(p).length?fitBoard():'';
+  return head+controls+(phone?`<div class="cards">${rows}</div>`:`<div class="tableWrap"><table class="board ${p.density?'roomy':''}"><colgroup>${[14,5,25,11,7,12,8,10,8].map(w=>`<col style="width:${w}%">`).join('')}</colgroup>
     <thead><tr>${Object.keys(sortNames).slice(0,-1).map(k=>sortedHead(k,sort,dir)).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`);
 }
 
@@ -975,6 +1018,11 @@ function action(act,v){
       const changes=p.history[+key].changes;
       const expected=Object.fromEntries(changes.map(c=>[c.key,c.after])),patch=Object.fromEntries(changes.map(c=>[c.key,c.before]));
       save('pick',b.id,expected,patch,'변경을 되돌렸습니다.');break;
+    }
+    case 'docCycle':{
+      if(!admin())break;
+      const row=profileRow(v),cur=status(row),next=cur==='보유'?'없음':cur==='없음'||cur==='만료'?'확인 필요':'보유';
+      save('profile',v,row,{status:next,key:v,name:row.name||label(v)});break;
     }
     case 'profile':{
       const row=profileRow(v);
