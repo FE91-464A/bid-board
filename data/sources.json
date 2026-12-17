@@ -821,7 +821,7 @@
 "name": "제물포구 고시공고",
 "url": "https://www.jemulpo.go.kr/main/information/news/announce.jsp",
 "group": "지자체",
-"what": "고시공고(옛 중구 내륙+동구 통합)",
+"what": "고시공고(옛 중구 내륙+동구 통합) · 옛 중구·동구는 2026-07-01부터 제물포구·영종구",
 "checked": "2026-12-15"
 },
 {
@@ -829,7 +829,7 @@
 "url": "https://www.yeongjong.go.kr/main/pst/list.do?pst_id=mn_pub_ntc",
 "group": "지자체",
 "what": "고시공고",
-"checked": "2026-12-15"
+"checked": "2026-12-17"
 },
 {
 "name": "서해구(옛 서구) 고시공고",
@@ -942,5 +942,37 @@
 "group": "지자체",
 "what": "고시공고(용역 전자입찰·소액수의 견적 공고 포함)",
 "checked": "2026-12-15"
+},
+{
+"name": "공공일감",
+"url": "https://work.00data.kr/",
+"group": "입찰 정보 모음",
+"what": "공고문·제안요청서 자격조항 원문 모음",
+"checked": "2026-12-17",
+"added": "2026-12-17"
+},
+{
+"name": "디딤스카웃",
+"url": "https://aiops.didim.com/scout/",
+"group": "입찰 정보 모음",
+"what": "기관별 마감 전 공고 목록·사전규격",
+"checked": "2026-12-17",
+"added": "2026-12-17"
+},
+{
+"name": "강화군 계약 게시판",
+"url": "https://www.ganghwa.go.kr/main/open_info/contract/tender.jsp",
+"group": "지자체",
+"what": "강화군 입찰정보",
+"checked": "2026-12-17",
+"added": "2026-12-17"
+},
+{
+"name": "인천광역시체육회 입찰",
+"url": "https://www.icsports.or.kr/fmcs/158",
+"group": "공기업·공공기관",
+"what": "입찰 목록(나라장터 연결)",
+"checked": "2026-12-17",
+"added": "2026-12-17"
 }
 ]
