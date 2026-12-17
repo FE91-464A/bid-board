@@ -28,7 +28,12 @@ INCLUDE = {
 }
 EXCLUDE = ['CCTV', 'cctv', '영상정보처리', '영상감시', '영상장비', '영상판독', '의료영상', '영상회의', '영상분석', '항공사진측량',
            '정사영상', '위성영상', '촬영장비', '유지보수', '청소', '경비', '급식', '공사', '설계', '감리', '측량', '임대',
-           '수리', '주차', '통근버스', '판독', '운송']
+           '수리', '주차', '통근버스', '판독', '운송', '폐기물', '대행사업', '수행사무', '시설관리', '운영관리', '관제', '감시',
+           '실증', '해석', '모니터링', '재구성', '환경개선', '제작실 운영', 'CG', 'BI 개발', '무대', '음향']
+# 12/17 요술 상시 규칙: 분야가 아예 다른 공고(출판·정기간행물·인쇄·행사대행)만 뺌.
+# 서류가 모자란 건(직생·업종 등록·확인서) 빼지 않음 → 보완 대상. SNS 운영·광고 콘텐츠도 남김.
+PUB = ['소식지', '매거진', '저널', '간행물', '신문', '인쇄', '출판', '책자', '사보']
+SHOOT = ['촬영', '중계', '카메라', '사진']
 # 12/17 요술 상시 규칙: 전자시담·수의시담·다자간수의시담 = 계약대상자 이미 정해진 공고 → 아예 안 띄움
 NO_METHOD = '시담'
 
@@ -75,12 +80,21 @@ def fetch(key):
         page += 1
 
 
+def side_job(title, cat):
+    """분야가 아예 다른 공고면 True (서류 부족은 해당 안 됨)"""
+    if any(w in title for w in PUB):
+        return True  # 출판·정기간행물·인쇄
+    if cat == '행사기획' and not any(w in title for w in SHOOT):
+        return True  # 행사대행 (행사 촬영·중계는 남김)
+    return False
+
+
 def cat_of(title):
     if any(x in title for x in EXCLUDE):
         return None
     for cat, words in INCLUDE.items():
         if any(w in title for w in words):
-            return cat
+            return None if side_job(title, cat) else cat
     return None
 
 
@@ -138,7 +152,7 @@ def main():
     old = json.load(open(OUT)).get('bids', []) if os.path.exists(OUT) else []
     cut = (datetime.now(KST) - timedelta(days=KEEP_DAYS)).strftime('%Y-%m-%d')
     merged = {}
-    old = [r for r in old if NO_METHOD not in r.get('conds', '') and r.get('cat')]  # 규칙 생기기 전 쌓인 것도 뺌
+    old = [r for r in old if NO_METHOD not in r.get('conds', '') and cat_of(r['title'])]  # 규칙 생기기 전 쌓인 것도 뺌
     for r in old + new:
         root = r['bid_no'].rsplit('-', 1)[0]
         prev = merged.get(root)
