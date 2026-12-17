@@ -494,12 +494,17 @@ td .decide.small{display:inline-flex;margin:0 0 0 6px}
 .fitWhy .fix{background:var(--warn-bg);color:var(--warn)}
 .fitWhy .no{background:var(--no-bg);color:var(--no)}
 @media(max-width:899.98px){
-  .fitSummary,.fitList{grid-template-columns:minmax(0,1fr);gap:12px}
-  .fitBoard{gap:16px;margin-top:14px}
-  .fitHero,.fitRanking{padding:20px}
-  .fitCount{font-size:clamp(20px,5.6vw,28px)}
-  .fitCount b{font-size:clamp(44px,12vw,60px)}
-  .fitProfile{padding:14px;gap:6px}
+  .fitSummary{display:contents}
+  .fitList{grid-template-columns:minmax(0,1fr);gap:12px}
+  .fitBoard{gap:12px;margin-top:0}
+  .fitHero{padding:14px 16px;gap:4px}
+  .fitHero .primary{margin:4px 0}
+  .fitUrgent{font-size:14px;line-height:1.4}
+  .fitCount{font-size:clamp(18px,5vw,28px);line-height:1.2;column-gap:10px}
+  .fitCount b{font-size:clamp(36px,10vw,56px)}
+  .fitRanking{order:1;padding:16px}
+  .fitNeedLine span{order:1;flex-basis:100%}
+  .fitProfile{order:2;padding:14px;gap:6px}
   .fitProfile small{flex:1 0 70%}
   .fit.locked{flex-direction:column;align-items:flex-start}
 }

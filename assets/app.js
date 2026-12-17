@@ -438,7 +438,7 @@ function fitBoard(){
   const top=[...needs].sort(([ka,a],[kb,b])=>b.length-a.length||Number(ka==='업종_기타')-Number(kb==='업종_기타')).slice(0,4);
   const how={업종_3244:'영상물제작업 신고 → 나라장터 등록',직접생산확인:'공공구매종합정보망 신청 · 현장 실사',업종_9901_9999:'업종 추가 → 나라장터 등록'};
   const ranking=top.map(([key,rows])=>btn(
-    `<span class="fitNeedLine"><strong>${esc(label(key))}</strong><span>${esc(how[key]||fixKind(key)[1])}</span><b>${rows.length}곳</b></span>
+    `<span class="fitNeedLine"><strong>${esc(label(key))}</strong><span>${esc(how[key]||fixKind(key)[1])}</span><b>${rows.length}곳 요구</b></span>
     <span class="fitTrack"><i style="width:${rows.length*100/top[0][1].length}%"></i></span>`,
     'showFit',key,'fitNeed',`aria-pressed="${fitView===key}"`)).join('');
   const selected=needs.get(fitView);
@@ -455,8 +455,8 @@ function fitBoard(){
         ${btn(go.length+'건 마감 순으로 보기','showFit','go','primary',go.length?'':'disabled')}
         <div class="fitLinks">${toggle('fix','보완하면 가능')}${toggle('no','불가')}</div>
       </section>
-      <section class="fitRanking"><h2>이 서류만 갖추면 열리는 공고</h2>
-        <small>보완하면 가능 ${fix.length}건 중 요구가 많은 순 · 누르면 그 공고만</small>
+      <section class="fitRanking"><h2>보완 공고가 많이 요구하는 서류</h2>
+        <small>보완하면 가능 ${fix.length}건 중 요구하는 곳 수 · 누르면 그 공고만</small>
         ${ranking||'<p class="sub">집계할 보완 서류가 없습니다.</p>'}
       </section>
     </div>
