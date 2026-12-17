@@ -333,7 +333,7 @@ function eligibility(b,phone=false){
   }
   return badge(c.result+(b.pick.override?' · 보정':''),tone(c.result))+(c.result!=='진행 가능'?[...c.pending].sort(specificFirst).slice(0,phone?1:2).map(k=>`<a class="reason" href="${esc(qualURL(k))}">${esc(label(k))}</a>`).join(' ')+(c.pending.length>(phone?1:2)?`<small>+${c.pending.length-(phone?1:2)}</small>`:''):'');
 }
-// 12/17 요술: 할지 말지 버튼은 누구에게나 보이고, 누르면 로그인·권한 확인
+// 진행·거절 버튼: 누구에게나 보이고, 누르면 로그인·권한 확인
 const decide=(b,small)=>{const c=b.pick.choice;return `<span class="decide${small?' small':''}">${btn(c==='진행'?'✓ 진행 중 (취소)':'진행','go',b.id,'decideGo'+(c==='진행'?' on':''))}${btn(c==='패스'?'거절됨 (취소)':'거절','drop',b.id,'decideDrop'+(c==='패스'?' on':''))}</span>`};
 function canDecide(){
   if(!session.user){notify('진행·거절은 로그인 후 저장됩니다.',()=>session.signIn?.(),'Google 로그인');session.signIn?.();return false}
@@ -360,7 +360,7 @@ function sortedHead(key,sort,dir,text=sortLabel(key),act='sortBy'){
   return `<th aria-sort="${on?(dir==='desc'?'descending':'ascending'):'none'}">${btn(text+(on?(dir==='desc'?' ▼':' ▲'):' ↕')+(reset?' <span class="unsort">✕</span>':''),act,key,on?'text active':'text',reset?'title="다시 누르면 정렬 해제"':'')}</th>`;
 }
 
-// 12/17 요술: 첫 화면 = 내 서류 기준 판정 3칸. 서류 부족은 '보완', 분야·소재지·법인 같은 못 바꾸는 것만 '불가'.
+// 첫 화면 판정: 서류 부족은 보완, 소재지·법인·기한은 불가
 const FIXABLE=['직접생산확인','중소기업_확인서','신용평가등급','유사실적','인력_요건','장비_요건','업종_3244','업종_3230','업종_9901_9999','업종_기타'];
 const NEUTRAL=['기타','공동수급_불허','현장설명회_필참'];
 const MYDOCS=[['직접생산확인','직접생산확인'],['중소기업_확인서','중소기업확인서'],['신용평가등급','신용평가등급'],['유사실적','유사실적 증명'],['업종_3244','영상물제작업 3244'],['업종_3230','독립제작사 3230'],['업종_9901_9999','행사대행 9901·9999'],['인력_요건','인력 요건'],['장비_요건','장비 요건']];
@@ -398,7 +398,7 @@ function fitBoard(){
   const top=Object.entries(need).sort((a,c)=>c[1]-a[1]).slice(0,4).map(([w,n])=>`<span class="needTop">${esc(w.replace(/ \?$/,''))} <b>${n}곳</b></span>`).join('');
   const card=({b,f})=>`<a class="fitCard" href="${esc(detailURL(b))}"><div class="fitTop"><span class="fitDue">${due(b)}</span><b class="fitMoney">${esc(money(b.cost))}</b></div><div class="fitTitle">${esc(b.title)}</div><div class="fitOrg">${esc(b.org||'')} · ${esc(category(b))}</div>${f.why.length?`<div class="fitWhy">${f.why.map(w=>`<span class="tag ${f.box}">${esc(w)}</span>`).join('')}</div>`:''}${f.extra?`<small class="fitExtra">원문 조건 ${f.extra}개 확인</small>`:''}</a>`;
   const col=(k,title,hint)=>{const xs=box[k],more=xs.length>6;return `<section class="fitCol ${k}"><header><span class="fitLabel">${title}</span><div class="fitNum"><b>${xs.length}</b>건</div><div class="fitSum">${sum(xs)}</div><small>${hint}</small>${k==='fix'&&top?`<div class="needs">${top}</div>`:''}</header><div class="fitList">${xs.slice(0,more&&!params['fit_'+k]?6:xs.length).map(card).join('')||'<p class="fitEmpty">없음</p>'}</div>${more?`<a class="fitMore" href="${esc(route(page,{...params,['fit_'+k]:params['fit_'+k]?'':1}))}">${params['fit_'+k]?'접기':'전체 '+xs.length+'건 보기'}</a>`:''}</section>`};
-  return `<section class="fit"><div class="fitProfile"><div><b>내 서류</b><small>${esc(prof.region||'소재지 미입력')} · 나라장터 등록 · ${admin()?'눌러서 바꾸면 바로 다시 판정':'관리자만 변경'}</small></div><div class="docs">${docs}</div></div>
+  return `<section class="fit"><div class="fitProfile"><div><b>내 서류</b><small>${esc(prof.region||'소재지 미입력')} · ${admin()?'눌러서 바꾸면 바로 다시 판정':'관리자만 변경'}</small></div><div class="docs">${docs}</div></div>
   <div class="fitCols">${col('go','지금 넣을 수 있음','서류 기준 막힘 없음')}${col('fix','보완하면 가능','모자란 서류 · ?는 보유 여부 모름')}${col('no','불가','소재지·법인·기한 등 못 바꾸는 이유')}</div></section>`;
 }
 function board(){
@@ -450,7 +450,7 @@ function board(){
 const fixKinds={
   '업종_9901_9999':['업종 추가·등록','사업자등록증 업종 추가 → 나라장터 업종 등록','reg'],
   '업종_3230':['신고·등록','독립제작사 신고 → 나라장터 업종 등록','reg'],
-  '업종_3244':['신고·등록','영상물제작업 신고 → 나라장터 업종 등록 · 접은 일이라 자동 불가','no'],
+  '업종_3244':['신고·등록','영상물제작업 신고 → 나라장터 업종 등록','no'],
   '업종_기타':['업종 추가·등록','공고에 적힌 업종을 사업자등록·나라장터에 추가','reg'],
   '직접생산확인':['인증 신청','공공구매종합정보망 신청 · 현장 실사 · 자동 불가 규칙','no'],
   '중소기업_확인서':['서류 발급','중소기업현황정보시스템 온라인 발급','doc'],
@@ -1138,7 +1138,7 @@ async function boot(){
     }
     const had=!!session.profile;
     session=state;render();
-    // 매일 루틴(로그인된 2번 노트북 크롬)이 진행·거절 결과를 읽는 창구 — 로그인·권한 있는 사람 화면에서만 값이 나옴
+    // 진행·거절 결과 읽기 창구 — 로그인·권한 있는 사람 화면에서만 값이 나옴
     window.boardDecisions=()=>authorized()?[...session.picks].filter(([k,v])=>['진행','패스'].includes(v.choice)).map(([id,v])=>({id,title:findBid(id)?.title||'',choice:v.choice,stage:v.stage||'',reason:v.pass_reason||'',by:v.updatedName||'',at:v.updatedAt?.toMillis?.()||null})):null;
     if(!had&&state.profile)notify('회사 자격 기준으로 판정을 표시합니다.',()=>go('#/progress?mine=1'),'내 담당 '+bids.filter(myBid).length+'건');
     if(loggedIn&&!state.user)notify('공개 요구 조건 보기로 전환했습니다.');
