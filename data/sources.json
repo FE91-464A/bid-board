@@ -974,5 +974,33 @@
 "what": "입찰 목록(나라장터 연결)",
 "checked": "2026-12-17",
 "added": "2026-12-17"
+},
+{
+"name": "국가유산진흥원 입찰정보",
+"url": "https://www.kh.or.kr/",
+"group": "공공기관",
+"what": "궁·문화유산 행사 운영·홍보 대행 공고",
+"checked": "2026-12-18"
+},
+{
+"name": "인디톡 조달정보",
+"url": "https://www.indietalk.kr/procurement/",
+"group": "공고 플랫폼",
+"what": "나라장터 영상·콘텐츠 공고 상세 전재",
+"checked": "2026-12-18"
+},
+{
+"name": "해남문화관광재단 입찰공고",
+"url": "https://www.haenamct.or.kr/board.es?bid=0002&mid=a10402000000",
+"group": "지자체 재단",
+"what": "영상 촬영 용역 공고",
+"checked": "2026-12-18"
+},
+{
+"name": "모모365 입찰정보",
+"url": "https://www.momo365.net/BidInfo",
+"group": "공고 플랫폼",
+"what": "문화사업 입찰 전재(공고서 전문)",
+"checked": "2026-12-18"
 }
 ]
