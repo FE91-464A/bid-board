@@ -109,7 +109,24 @@ tr:last-child td{border:0}
 .bidCard{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(140px,auto) auto;align-items:center;gap:24px;padding:20px 24px;cursor:pointer}
 .bidCard>*{min-width:0}
 .roomy .bidCard{padding-block:30px}
-.bidCard:hover,.bidCard:focus-within{border-color:color-mix(in srgb,var(--ink) 20%,var(--line));box-shadow:0 3px 10px #00000008}
+[data-href]{cursor:pointer}
+[data-href]:is(:hover,:focus-within) .bidTitle{color:var(--accent)}
+tr[data-href]:is(:hover,:focus-within),.bidLink:is(:hover,:focus-within){background:var(--accent-bg)}
+.bidLink{border-radius:10px;padding-inline:8px}
+.progTable tr[data-href] td{vertical-align:middle;padding:14px}
+.progTable [data-href] td:first-child{width:54%}
+.progTable [data-href] td:nth-child(2){white-space:nowrap}
+.progTable [data-href] .bidTitle{font-size:16px}
+.progTable [data-href] td:last-child::after{content:"›";float:right;color:var(--accent);font-size:18px;line-height:1}
+@media(max-width:780px){
+  .progTable:has([data-href]) thead{display:none}
+  .progTable tr[data-href]{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;padding:14px;gap:8px;border-bottom:1px solid var(--line)}
+  .progTable tr[data-href]:last-child{border:0}
+  .progTable tr[data-href] td{display:block!important;padding:0;border:0}
+  .progTable tr[data-href] td:first-child{grid-column:1/-1;width:auto}
+  .progTable [data-href] .bidTitle{font-size:15px}
+}
+.bidCard:hover,.bidCard:focus-within,.kanban .panel:is(:hover,:focus-within){border-color:color-mix(in srgb,var(--ink) 20%,var(--line));box-shadow:0 3px 10px #00000008}
 .dayBlock{width:64px;min-height:64px;border-radius:12px;background:var(--sunken);color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.3;font-weight:550}
 .dayBlock b{font-size:18px;font-weight:850;letter-spacing:-.03em}
 .dayBlock.rush{background:var(--no-bg);color:var(--urgent)}
@@ -183,7 +200,7 @@ blockquote{color:var(--sub);font-size:13px;padding:2px 10px;border-left:2px soli
 .kanban>section{background:var(--sunken);padding:12px;border-radius:12px;min-height:130px}
 .kanban h2{font-size:14px;margin-bottom:10px}
 .kanban .panel{padding:14px;margin:0 0 10px}
-.kanban .panel[draggable=true]{cursor:grab}
+.kanban .panel[draggable=true]:active{cursor:grabbing}
 .kanban .panel p{font-size:12px;color:var(--sub)}
 .chart{display:grid;align-items:center;grid-template-columns:180px 84px 1fr 92px 134px;color:var(--ink)}
 .chart b:last-child{color:var(--accent)}
@@ -413,7 +430,7 @@ footer .primary{flex:1;min-height:42px}
 .bidFacts small{margin-left:5px}
 .recurring{border-bottom:1px solid var(--line);padding:10px 0}
 .recurring>div{padding:10px 0 0 12px}
-.recurring .bidLink{padding-top:3px}
+.recurring .bidLink small:first-child{margin:0 0 3px}
 /* 자격 상세 취득 방법 접기 */
 details.howto>summary{cursor:pointer;color:var(--accent);font-size:var(--small);padding:4px 0 8px}
 .failure .button{margin-top:6px;display:inline-block}

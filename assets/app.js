@@ -24,7 +24,8 @@ const editLine=p=>p.updatedAt?`<small>최근 편집 ${esc(p.updatedName||'담당
 let firstVisit=true;
 const wide=matchMedia('(min-width: 1024px)');
 const media=matchMedia('(max-width: 780px)'), system=matchMedia('(prefers-color-scheme: dark)');
-let prog={},session={picks:new Map()},data=[],bids=[],sources=[],meta={},guide={},page='',id='',params={},visible=[],loaded=false;
+const progressById=new Map(),detailAliases=new Map();
+let session={picks:new Map()},data=[],bids=[],sources=[],meta={},guide={},page='',id='',params={},visible=[],loaded=false;
 let handleForm,noticeAction,toastAction,timer,activeSheet='',origin='',lastScroll=new Map(),loggedIn=false;
 const authorized=()=>!!session.user&&['admin','editor','viewer'].includes(session.role);
 const canCompare=()=>authorized()&&!!session.profile;
@@ -527,7 +528,9 @@ function board(){
   if(canCompare())tabs.push(chip('진행 가능',page,{...p,result:'진행 가능'},p.result==='진행 가능',page,{...p,result:''}));
   const dueToday=chip('오늘 마감',page,{...p,due:'오늘'},p.due==='오늘',page,{...p,due:''});
   const dueWeek=chip('이번 주',page,{...p,due:'이번 주'},p.due==='이번 주',page,{...p,due:''});
-  const newBids=seen()?chip('새 공고',page,{...p,fresh:1},p.fresh,page,{...p,fresh:''}):['새 공고','—'];
+  const latest=sort==='first'&&p.dir==='desc';
+  const newBids=seen()?chip('새 공고',page,{...p,fresh:1},p.fresh,page,{...p,fresh:''})
+    :['새 공고','—',ids.length?'':route(page,{...params,sort:latest?'':'first',dir:latest?'':'desc'}),latest];
   const tab=([t,num,u,on,undo])=>`<a class="chip ${on?'active':''}" href="${esc(u)}" ${on?'aria-current="true"':''} ${undo?'title="다시 누르면 해제"':''}>${t} <b>${num}</b>${undo?' <span class="unsort">✕</span>':''}</a>`;
   const overview=tabs.map(tab).join('');
   const login=!session.user?'':!authorized()?(session.role==='pending'?'승인 대기 · 관리자에게 권한 요청':'권한 확인 중…'):!session.profile?'회사 자격 공유 대기':btn('내 담당 '+bids.filter(myBid).length+'건','mine','','text');
@@ -540,7 +543,7 @@ function board(){
     const body=`<span>${label}</span><strong>${n}</strong><small>${note}</small>`;
     return href?`<a class="${style}" href="${esc(href)}" ${on?'aria-current="true" title="다시 누르면 해제"':''}>${body}</a>`:`<div class="${style}">${body}</div>`;
   };
-  const running=authorized()?bids.filter(b=>b.pick.choice==='진행').length:publicProgressRows().length;
+  const running=authorized()?bids.filter(b=>b.pick.choice==='진행').length+extraProgress({}).length:progressById.size;
   const updated=meta.updated?.slice(0,16).replace('T',' ')||'미확인';
   const head=`<div class="heading boardHeading">
       <div class="stamp">갱신 ${esc(updated)} <a href="#/sources">수집 확인 ${esc(meta.checked_at||meta.collect_date||'미확인')}</a></div>
@@ -551,8 +554,8 @@ function board(){
       ${metric([filtered?'현재 결과':'전체',visible.length],'allCount',total)}
       ${metric(dueToday,'todayCount','오늘 마감 예정')}
       ${metric(dueWeek,'weekCount','일요일까지 마감')}
-      ${metric(['진행 중',running,route('progress')],'progressCount',authorized()?'진행으로 선택한 공고':'공개 진행 현황')}
-      ${metric(newBids,'newCount',seen()?'지난 확인 이후':'‘여기까지 봤음’으로 시작')}
+      ${metric(['진행 중',running,route('progress')],'progressCount',authorized()?'진행 현황':'공개 진행 현황')}
+      ${metric(newBids,'newCount',seen()?'지난 확인 이후':ids.length||latest?'‘여기까지 봤음’으로 시작':'최신순 보기 ›')}
     </div>${documents}`;
   const controls=`${filterSummary(p,overview)}
     <div class="listOptions row">
@@ -780,9 +783,9 @@ function progressPage(b){
 }
 // 진행·접수 공고 현황 (data/progress.json, export_progress.py가 비공개 원본에서 공개 가능한 것만 뽑음)
 const mark=v=>v?'<span class="badge ok">완료</span>':'<span class="badge warn">대기</span>';
-const grid=(head,rows)=>rows.length?`<div class="progTable"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="muted">없음</p>';
+const grid=(head,rows,targets=[])=>rows.length?`<div class="progTable"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr${targets[i]?` data-href="${esc(targets[i])}"`:''}>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="muted">없음</p>';
 function progressPanel(b){
-  const g=prog[b.id];if(!g)return '';
+  const g=progressById.get(b.id);if(!g)return '';
   const cur=g.stages.indexOf(g.stage),todo=g.yosul.filter(y=>!y.done),next=g.after.find(a=>!a.done);
   const steps=`<ol class="progSteps">${g.stages.map((x,k)=>`<li class="${k<cur?'done':k===cur?'now':''}">${esc(x)}</li>`).join('')}</ol>`;
   const head=`<div class="progHead">${badge(g.stage,cur>=g.stages.indexOf('접수 완료')?'ok':'warn')}
@@ -803,26 +806,73 @@ function progressPanel(b){
     '<h3>준비 서류 체크리스트</h3>'+['AI팀','피클','요술'].filter(w=>who(w).length).map(w=>`<p><b>${w}</b></p><ul class="progCheck">${who(w).map(c=>`<li class="${c.done?'done':''}">${c.done?'☑':'☐'} ${esc(c.item)}</li>`).join('')}</ul>`).join('')+
     `<small class="muted">갱신 ${esc(g.updated)}</small>`,'progress');
 }
-// 공개 진행 목록과 상세의 이전·다음이 같은 순서를 사용한다.
+// 원본 ID와 저장 키는 유지하고, 중복 병합으로 사라진 주소만 상세 화면에서 연결한다.
+const noticeNumbers=text=>text?.toUpperCase().match(/R\d{2}BK\d+(?:-\d{3})?/g)||[];
+function indexProgress(raw,items){
+  const ids=new Set(data.map(b=>b.id));
+  const byNumber=new Map(data.filter(b=>b.bid_no?.trim()).map(b=>[b.bid_no.trim(),b.id]));
+  for(const b of raw){
+    const kept=byNumber.get(b.bid_no?.trim());
+    if(kept&&!ids.has(b.id))detailAliases.set(b.id,kept);
+  }
+  for(const [key,g] of Object.entries(items)){
+    let target=ids.has(key)?key:detailAliases.get(key);
+    if(!target){
+      const notes=[g.bid_no,...(g.receipts||[]).flatMap(r=>[r.no,r.what])].join(' ');
+      const numbers=noticeNumbers(notes);
+      // 차수까지 일치하거나, 차수 없는 번호가 한 공고만 가리킬 때 연결한다.
+      const matches=data.filter(b=>noticeNumbers(b.bid_no).some(n=>
+        numbers.includes(n)||numbers.includes(n.replace(/-\d{3}$/,''))));
+      if(matches.length===1)target=matches[0].id;
+    }
+    if(target&&target!==key){
+      if(Object.hasOwn(items,target)||progressById.has(target))detailAliases.delete(key);
+      else detailAliases.set(key,target);
+    }
+    progressById.set(detailAliases.get(key)||key,g);
+  }
+}
+function detailBid(key){
+  const target=detailAliases.get(key)||key,b=findBid(target);
+  if(b)return b;
+  const g=progressById.get(target);
+  if(g)return {id:target,title:g.title||g.name||'진행 공고 · '+target,org:g.org||'',progressOnly:true};
+}
 const submitted=g=>g.stages.indexOf(g.stage)>=g.stages.indexOf('접수 완료');
 function publicProgressRows(){
-  const rows=Object.entries(prog).map(([k,g])=>[findBid(k),g]).filter(([b])=>b);
-  return rows.sort(([,a],[,b])=>Number(submitted(a))-Number(submitted(b)));
+  return [...progressById].map(([key,g])=>[detailBid(key),g])
+    .sort(([,a],[,b])=>Number(submitted(a))-Number(submitted(b)));
 }
-function publicProgress(){
-  const rows=publicProgressRows();
-  if(!rows.length)return '';
-  const draw=list=>grid(['공고','단계','다음'],list.map(([b,g])=>{const n=g.after.find(a=>!a.done)||{};return [`<a href="${esc(detailURL(b))}">${esc(b.title)}</a><br><small>${esc(b.org)}</small>`,badge(g.stage,submitted(g)?'ok':'warn'),esc([n.step,n.at].filter(Boolean).join(' · ')||'-')]}));
-  return panel('준비 중',draw(rows.filter(([,g])=>!submitted(g))))+panel('접수 완료 → 후속 진행',draw(rows.filter(([,g])=>submitted(g))));
+// 공유 진행 기록 중 내 칸반에 없는 건도 기본 진행 화면에서 열 수 있게 한다.
+function extraProgress(p){
+  if(p.stage||p.mine||p.left||p.week)return [];
+  return publicProgressRows().filter(([b])=>b.progressOnly||(!b.pick.choice&&!b.pick.star));
+}
+function publicProgress(rows=publicProgressRows()){
+  const draw=list=>grid(['공고','단계','다음 일정'],list.map(([b,g])=>{
+    const n=g.after.find(a=>!a.done);
+    return [`<a class="bidTitle" href="${esc(detailURL(b))}">${esc(b.title)}</a><small>${esc(b.org)}</small>`,
+      badge(g.stage,submitted(g)?'ok':'warn'),esc([n?.step,n?.at].filter(Boolean).join(' · ')||'—')];
+  }),list.map(([b])=>detailURL(b)));
+  const before=rows.filter(([,g])=>!submitted(g)),after=rows.filter(([,g])=>submitted(g));
+  return (before.length?panel('준비 중',draw(before)):'')+(after.length?panel('접수 완료 → 후속 진행',draw(after)):'');
+}
+function progressSequence(p){
+  if(!authorized())return publicProgressRows().map(([b])=>b);
+  const list=progressRows(p);
+  const ordered=p.view==='table'?list:[...stages,'미결정'].flatMap(stage=>list.filter(b=>b.stage===stage));
+  return ordered.concat(extraProgress(p).map(([b])=>b));
 }
 function bidDetail(b){
   const from=backURL(),view=parse(from);
   const related=view.page==='qual'&&view.id?qualificationBids(view.id):null;
   const seq=related?(canCompare()&&view.params.assume?related.gained:related.all)
-    :view.page==='progress'?(authorized()?progressRows(view.params):publicProgressRows().map(([item])=>item))
+    :view.page==='progress'||b.progressOnly?progressSequence(view.params)
     :listFor(view.page,view.params);
   const i=seq.findIndex(x=>x.id===b.id);
   const next=(n,t)=>i>=0&&seq[i+n]?`<a href="${esc(detailURL(seq[i+n],from))}">${t}</a>`:`<span class="muted">${t}</span>`;
+  const pager=`<div class="spread pager">${back()}<div class="row">${next(-1,'‹ 이전')} ${next(1,'다음 ›')}</div></div>`;
+  if(b.progressOnly)return `<div class="detail">${pager}${title(esc(b.title),esc(b.org))}${progressPanel(b)}</div>`;
   const s=submission(cleanText(b.deadline_text).replaceAll('–','~')),p=b.pick;
   const place=s.place||submission(cleanText(b.docs)).place;
   const rows=submissionRows(b);
@@ -841,7 +891,7 @@ function bidDetail(b){
     ${original(b,'원문 열기 ↗','button primary')}
     <div class="row">${write()?btn('진행 단계 ▾','stage',b.id):''}${b.safe?btn('캘린더 추가','calendar',b.id,'text'):''}${star(b)}${editLine(p)}</div>
     ${authorized()&&b.safe?'<small id="clock">'+remaining(b)+'</small>':''}`,'decision');
-  return `<div class="detail"><div class="spread pager">${back()}<div class="row">${next(-1,'‹ 이전')} ${next(1,'다음 ›')}</div></div>
+  return `<div class="detail">${pager}
     <div class="heading"><h1>${esc(b.title)}</h1><p>${esc([b.org,b.tags.join('·'),sourceName(b)].join(' · '))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</p></div>
     <div class="detailGrid">${summary}<div class="detailBody">
     ${progressPanel(b)}
@@ -872,11 +922,12 @@ function progress(){
     `<div class="strip overview">${['전체',...group].map(k=>btn(`${k} <b>${all.filter(b=>k==='전체'||b.stage===k).length}</b>`,'group',k,'chip '+((params.stage||'전체')===k?'active':''))).join('')}</div>
     <div class="row actions">${btn('칸반','view','kanban',table?'':'active')}${btn('표','view','table',table?'active':'')}
     ${[['mine','내 담당'],['left','미완료 서류만'],['week','이번 주 '+all.filter(insideWeek).length+'건']].map(([k,t])=>btn(t,'toggle',k,'chip '+(params[k]?'active':''))).join('')}</div>`;
-  if(!list.length)return controls+info('해당하는 공고가 없습니다. <a href="#/">공고 목록 ›</a>');
+  const extra=publicProgress(extraProgress(params));
+  if(!list.length)return controls+(extra||info('해당하는 공고가 없습니다. <a href="#/">공고 목록 ›</a>'));
   const edit=b=>write()?btn(esc(b.stage)+' ▾','stage',b.id,'chip'):badge(b.stage);
   const task=b=>`<a class="bidTitle" href="${esc(detailURL(b))}">${esc(b.title)}</a> ${b.change&&b.pick.ack!==b.change?badge('정정 확인','warn'):''}${editLine(b.pick)}`;
-  if(table)return controls+`<div class="tableWrap"><table class="responsive"><thead><tr>${Object.entries({rank:'순위',title:'공고명',stage:'단계',owner:'담당',left:'미완료 서류',due:'마감'}).map(([k,t])=>sortedHead(k,params.order||'rank',params.direction,t,'order')).join('')}</tr></thead><tbody>${list.map(b=>`<tr><td>${esc(b.pick.rank||'—')}</td><td>${task(b)}</td><td>${edit(b)}</td><td>${esc(b.pick.owner||'담당 미지정')}</td><td>${b.files.length?b.left.length+'개':'목록 확인'}${params.left?fileList(b,true):''}</td><td>${due(b)}</td></tr>`).join('')}</tbody></table></div>`;
-  return controls+`<div class="kanban">${group.filter(k=>!params.stage||params.stage===k).map(k=>`<section data-drop="${k}"><h2>${k} · ${list.filter(b=>b.stage===k).length}</h2>${list.filter(b=>b.stage===k).map(b=>`<article class="panel" draggable="${!!write()}" data-drag="${esc(b.id)}">${task(b)}<p>${esc(b.pick.owner||'담당 미지정')} · ${b.files.length?'미완료 '+b.left.length+'개':'서류 확인 필요'}</p>${params.left?fileList(b,true):''}<div class="spread">${edit(b)}<div>${due(b)}</div></div></article>`).join('')}</section>`).join('')}</div>`;
+  if(table)return controls+`<div class="tableWrap"><table class="responsive"><thead><tr>${Object.entries({rank:'순위',title:'공고명',stage:'단계',owner:'담당',left:'미완료 서류',due:'마감'}).map(([k,t])=>sortedHead(k,params.order||'rank',params.direction,t,'order')).join('')}</tr></thead><tbody>${list.map(b=>`<tr data-href="${esc(detailURL(b))}"><td>${esc(b.pick.rank||'—')}</td><td>${task(b)}</td><td>${edit(b)}</td><td>${esc(b.pick.owner||'담당 미지정')}</td><td>${b.files.length?b.left.length+'개':'목록 확인'}${params.left?fileList(b,true):''}</td><td>${due(b)}</td></tr>`).join('')}</tbody></table></div>`+extra;
+  return controls+`<div class="kanban">${group.filter(k=>!params.stage||params.stage===k).map(k=>`<section data-drop="${k}"><h2>${k} · ${list.filter(b=>b.stage===k).length}</h2>${list.filter(b=>b.stage===k).map(b=>`<article class="panel" draggable="${!!write()}" data-href="${esc(detailURL(b))}" data-drag="${esc(b.id)}">${task(b)}<p>${esc(b.pick.owner||'담당 미지정')} · ${b.files.length?'미완료 '+b.left.length+'개':'서류 확인 필요'}</p>${params.left?fileList(b,true):''}<div class="spread">${edit(b)}<div>${due(b)}</div></div></article>`).join('')}</section>`).join('')}</div>`+extra;
 }
 const profileRow=k=>session.profile?.rows?.find(r=>profileKey(r)===k)||{};
 const allKeys=()=>unique([...bids.flatMap(keysOf),...(session.profile?.rows||[]).map(profileKey),'사업자등록증','법인등기부등본','인감증명서','신용평가등급']);
@@ -886,9 +937,9 @@ function qualificationBids(key){
   const byDue=list=>[...list].sort((a,b)=>Number(missing(a,'deadline'))-Number(missing(b,'deadline'))||Number(a.closed)-Number(b.closed)||compare(fieldsForSort(a).deadline,fieldsForSort(b).deadline)||compare(a.title,b.title));
   return {...stats,all:byDue(stats.list).concat(byDue(bids.filter(b=>b.closed&&matches(b))))};
 }
-function requirementLink(b,extra=''){
+function requirementLink(b,extra='',context=''){
   const cost=b.cost==null?'금액 확인 필요':amountText(b);
-  return `<div class="line bidLink"><div><a href="${esc(detailURL(b))}">${esc(b.title)}</a>
+  return `<div class="line bidLink" data-href="${esc(detailURL(b))}"><div>${context}<a href="${esc(detailURL(b))}">${esc(b.title)}</a>
     <small class="bidFacts">${esc(category(b))} · ${esc(cost)} · ${due(b)}</small></div>${extra}</div>`;
 }
 const recurringPatterns=[
@@ -932,7 +983,7 @@ function recurringView(){
   const license=g=>/\d{4}|전문회사|입찰참가자격 등록|이용자 등록/.test(g.name);
   const key=name=>(name.match(/\d{4}/)||[name.replace(/ (등록|불허|제한)$/,'')])[0];
   const draw=(list,go=false)=>list.map(({name,matches})=>`<details class="recurring" data-group="${esc(name)}"><summary>${esc(name)} · ${matches.length}곳 ${groupKind(name)}</summary>${go&&/\d{4}/.test(name)?`<a class="more" href="${esc(route('',{q:key(name)}))}">이 업종 공고 목록에서 보기(마감 포함) ›</a>`:''}${
-      matches.map(({b,texts})=>`<div><small>${citation(texts.join(' · '))}</small>${requirementLink(b)}</div>`).join('')
+      matches.map(({b,texts})=>requirementLink(b,'',`<small>${citation(texts.join(' · '))}</small>`)).join('')
     }</details>`).join('');
   const a=groups.filter(license),b=groups.filter(g=>!license(g));
   return '<small>열린 공고 기준 · 선택 요건 포함 · 한 공고가 여러 조건에 해당할 수 있습니다.</small>'+
@@ -1216,23 +1267,27 @@ function action(act,v){
     }
   }
 }
+// 뒤로 가면 접혀 있던 영역의 높이까지 복원한 뒤 스크롤을 맞춘다.
+const disclosures=new Map();
+let renderedRoute;
 function render(){
   if(!loaded)return;
-  const previousId=id;
-  const openGroups=page==='qual'&&!id?[...main.querySelectorAll('.recurring[open]')].map(el=>el.dataset.group):[];
+  if(renderedRoute&&(page==='qual'||page==='bid')){
+    disclosures.set(renderedRoute,[...main.querySelectorAll('details')].map(el=>el.open));
+  }
+  renderedRoute=here();
   ({page,id,params}=parse(here()));
-  const expanded=page==='bid'&&id===previousId?[...main.querySelectorAll('.detail details')].map(el=>el.open):[];
+  const expanded=disclosures.get(renderedRoute);
   const access=authorized()?session:{};
   bids=data.map(b=>decorate(b,access));
-  const b=page==='bid'?findBid(id):null;
+  const b=page==='bid'?detailBid(id):null;
   const active=document.activeElement===bar.querySelector('input'),text=bar.querySelector('input')?.value;
   header();
   if(active){const input=bar.querySelector('input');input.value=text;input.focus({preventScroll:true})}
   main.className=listing()?'listing':'';
   const docScroll=$('.docStrip')?.scrollLeft||0;
   main.innerHTML=listing()?board():b?bidDetail(b):page==='progress'?progress():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
-  if(expanded.length)main.querySelectorAll('.detail details').forEach((el,i)=>{el.open=!!expanded[i]});
-  if(openGroups.length)main.querySelectorAll('.recurring').forEach(el=>el.open=openGroups.includes(el.dataset.group));
+  if(expanded)main.querySelectorAll('details').forEach((el,i)=>{if(i<expanded.length)el.open=expanded[i]});
   if(docScroll&&$('.docStrip'))$('.docStrip').scrollLeft=docScroll;
   if(listing())fitConditions();
   document.title=(b?.title||main.querySelector('h1')?.textContent||cats[page]||'전체 공고')+' · 공고 보드';
@@ -1248,12 +1303,12 @@ document.addEventListener('pointerdown',e=>{
 });
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>clearTimeout(pressTimer));
 document.addEventListener('click',e=>{
-  const target=e.target.closest('button,a,input,select,label,form');
+  const target=e.target.closest('button,a,input,select,label,form,summary,textarea');
   if(target?.dataset.act){action(target.dataset.act,target.dataset.v);return}
   if(target?.matches('a[href^="#/"]')){sheet.close();return}
   if(target?.matches('.skip')){e.preventDefault();main.focus();return}
   const row=e.target.closest('[data-href]');
-  if(row&&!target&&!getSelection().toString())go(row.dataset.href);
+  if(row&&!target&&!e.defaultPrevented&&!getSelection().toString())go(row.dataset.href);
 });
 document.addEventListener('change',e=>{if(e.target.id==='group')change({group:e.target.value});
   if(e.target.id==='sourceOrder'){const [order,direction]=e.target.value.split('|');change({order,direction})}});
@@ -1294,16 +1349,19 @@ media.onchange=()=>render();
 wide.onchange=()=>{if(listing())render()};
 system.onchange=()=>{if(theme==='system')setTheme('system',false)};
 setInterval(()=>{
-  const el=$('#clock');if(el)el.textContent=remaining(findBid(id));
+  const el=$('#clock');if(el)el.textContent=remaining(detailBid(id));
   if(!sheet.open&&!document.activeElement.matches('input,select')&&!document.hidden)render();
 },60000);
 async function boot(){
   const load=async name=>{const res=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!res.ok)throw Error(name);return res.json()};
-  const [raw,orgs,report,auto]=await Promise.all([...['bids','sources','meta'].map(load),load('auto_g2b').then(x=>x.bids||[]).catch(()=>[])]);
+  const [raw,orgs,report,auto,progress]=await Promise.all([
+    ...['bids','sources','meta'].map(load),load('auto_g2b').then(x=>x.bids||[]).catch(()=>[]),
+    load('progress').catch(()=>({}))
+  ]);
   data=mergeRows(raw.concat(auto));sources=orgs;meta=report;
+  indexProgress(raw.concat(auto),progress.items||{});
   if(!location.hash.startsWith('#/'))history.replaceState(null,'','#/');
   origin=here();loaded=true;render();
-  load('progress').then(p=>{prog=p.items||{};render()}).catch(()=>{});
   if(meta.has_qual_guide)load('qual_guide').then(g=>{guide=g;if(page==='qual')render()}).catch(()=>{});
   startAuth(state=>{
     if(session.user?.uid!==state.user?.uid||session.role!==state.role){
