@@ -1009,5 +1009,13 @@
 "group": "프로스포츠 구단",
 "what": "구단 입찰을 랜더스 소식에 1주일만 게시",
 "checked": "2026-12-18"
+},
+{
+"name": "인천연구원 입찰정보",
+"url": "https://www.ii.re.kr/base/board/list?boardManagementNo=29&menuLevel=2&menuNo=113",
+"group": "공공기관",
+"what": "자체 입찰공고 게시판. 포럼·국제콘퍼런스 행사 기획 운영 공고",
+"checked": "2026-12-21",
+"added": "2026-12-21"
 }
 ]
