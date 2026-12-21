@@ -581,3 +581,40 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
   .docStrip .chip{min-height:36px}
   .docTag{padding:4px 7px}
 }
+
+/* 진행 결정이 있는 공고의 제출·등록 일정 */
+.deadlineStrip{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;margin-bottom:28px}
+.deadlineStrip h2{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:14px}
+.deadlineStrip h2 span,.deadlineStrip small{color:var(--sub);font-size:var(--small);font-weight:500}
+.deadlineGrid{display:grid;grid-template-columns:1fr 1fr 2fr}
+.deadlineGrid>div{min-width:0;padding-inline:20px}
+.deadlineGrid>div:first-child{padding-left:0}
+.deadlineGrid>div:last-child{padding-right:0}
+.deadlineGrid>div+div{border-left:1px solid var(--line)}
+.deadlineGrid h3{margin-bottom:4px}
+.deadlineToday h3,.deadlineToday .deadlineTime{color:var(--accent)}
+.deadlineStrip small{margin-top:14px}
+.deadlineLink{display:grid;grid-template-columns:148px 1fr;gap:8px;align-items:baseline;padding:7px 0;color:var(--ink);font-weight:550;line-height:1.4}
+.deadlineLink+.deadlineLink{border-top:1px solid var(--line)}
+.deadlineTime{font-size:var(--small);color:var(--sub)}
+.deadlineTime strong{font-weight:750}
+.deadlineToday .deadlineLink,.deadlineTasks .deadlineLink{grid-template-columns:1fr;gap:4px}
+.deadlineToday .deadlineTime,.deadlineTasks .deadlineTime{font-weight:650;font-size:var(--body)}
+.todaySlot strong{font-size:22px}
+.deadlineTasks .deadlineTime{color:var(--warn)}
+.deadlineLink.elapsed,.deadlineLink.elapsed .deadlineTime{color:var(--sub);font-weight:400}
+.deadlineLink:hover{color:var(--accent)}
+@media(max-width:1000px){
+  .deadlineGrid{grid-template-columns:1fr 1fr}
+  .deadlineGrid>div:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:12px 0 0;margin-top:12px}
+}
+@media(max-width:600px){
+  .deadlineStrip{padding:14px 16px;margin-bottom:20px}
+  .deadlineStrip h2{font-size:16px;margin-bottom:10px}
+  .deadlineGrid{display:block}
+  .deadlineGrid>div{padding:0}
+  .deadlineGrid>div+div,.deadlineGrid>div:last-child{border-left:0;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+  .deadlineGrid h3{margin-bottom:0}
+  .deadlineStrip small{margin-top:6px}
+  .deadlineLink{min-height:44px;grid-template-columns:1fr;gap:2px}
+}

@@ -511,6 +511,60 @@ function fitBoard(){
       ${group.length?list(group):'<span class="sub">해당 공고 없음</span>'}`:''}
   </section>`;
 }
+function stillPreparing(b){
+  if(b.pick.choice!=='진행'||b.closed||['제출완료','결과','패스'].includes(b.stage))return false;
+  const progress=progressById.get(b.id);
+  if(!progress)return true;
+  const receipt=progress.stages.indexOf('접수 완료');
+  return receipt<0||progress.stages.indexOf(progress.stage)<receipt;
+}
+
+function deadlineLink({bid,event,task},isToday=false){
+  const past=event.at<Date.now();
+  let clock=event.clock||'시각 확인';
+  if(!task&&event.clock){
+    const method=submission(bid.deadline_text);
+    const range=method.hours.split(' · ').find(r=>r.endsWith(event.clock));
+    if(range)clock=range.replace(/\s/g,'');
+    if(range&&method.yes.includes('방문')&&!/가격/.test(event.kind))clock+=' 방문';
+  }
+  return `<a class="deadlineLink${isToday?' todaySlot':''}${past?' elapsed':''}" href="${esc(detailURL(bid))}">
+    <span class="deadlineTime">${isToday&&!task?'':shortDate(event)+' '}<strong>${esc(clock)}</strong>${task?' '+esc(task):''}${past?' · 지남':''}</span>
+    <span>${esc(bid.title)}</span></a>`;
+}
+
+function deadlineStrip(){
+  if(!authorized()||!session.ready)return '';
+  const date=today(),due=[],tasks=[],upcoming=[];
+  for(const bid of bids.filter(stillPreparing)){
+    // 안전 기한은 등록일일 수 있다. 제출일과 선행 단계는 별도로 집계한다.
+    if(bid.due?.date>date)upcoming.push({bid,event:bid.due});
+    if(bid.due?.date===date)due.push({bid,event:bid.due});
+    for(const event of bid.events){
+      if(event.date!==date)continue;
+      if(/등록|설명회|실적 증명|참가신청/.test(event.kind)){
+        tasks.push({bid,event,task:/등록/.test(event.kind)?'등록마감':event.kind});
+      }else if(/입찰서(?!류)|가격입찰|제안서/.test(event.kind)&&event.at!==bid.due?.at&&
+               (!bid.conflict||event.date===bid.due?.date)){
+        due.push({bid,event});
+      }
+    }
+  }
+  const byTime=(a,b)=>a.event.at-b.event.at;
+  upcoming.sort(byTime);
+  const soon=upcoming.filter(({event})=>days(event.date)<=3);
+  const links=(rows,isToday=false)=>rows.map(row=>deadlineLink(row,isToday)).join('');
+  const next=upcoming.length?`<small>가장 가까운 제출 마감</small>${deadlineLink(upcoming[0])}`:'';
+  return `<section class="deadlineStrip" aria-labelledby="deadlineTitle">
+    <h2 id="deadlineTitle">진행 중 · 마감 임박 <span>내가 진행하기로 한 것</span></h2>
+    <div class="deadlineGrid">
+      <div class="deadlineToday">${due.length?`<h3>오늘 마감 ${due.length}건</h3>${links(due.sort(byTime),true)}`:`<h3>오늘 마감 없음</h3>${next}`}</div>
+      <div class="deadlineTasks"><h3>오늘 할 일 ${tasks.length?tasks.length+'건':'없음'}</h3>${links(tasks.sort(byTime),true)}</div>
+      <div><h3>3일 안 ${soon.length?soon.length+'건':'없음'}</h3>${links(soon)}</div>
+    </div>
+  </section>`;
+}
+
 function board(){
   const p=applied(),[sort]=currentSort(p),phone=media.matches;
   visible=listFor('',p);
@@ -545,7 +599,7 @@ function board(){
   };
   const running=authorized()?bids.filter(b=>b.pick.choice==='진행').length+extraProgress({}).length:progressById.size;
   const updated=meta.updated?.slice(0,16).replace('T',' ')||'미확인';
-  const head=`<div class="heading boardHeading">
+  const head=`${!page&&!active.length?deadlineStrip():''}<div class="heading boardHeading">
       <div class="stamp">갱신 ${esc(updated)} <a href="#/sources">수집 확인 ${esc(meta.checked_at||meta.collect_date||'미확인')}</a></div>
       <h1>${filtered?'결과':'전체 공고'} ${visible.length}건</h1>${welcome}
       ${session.role==='viewer'?'<p>열람 권한으로 보고 있어요. 진행·거절은 관리자와 편집자가 변경할 수 있어요.</p>':''}
