@@ -1025,5 +1025,37 @@
 "what": "업종·지역별 나라장터 공고 모음. 인천 영상 공고 한 화면 확인",
 "checked": "2026-12-22",
 "added": "2026-12-22"
+},
+{
+"name": "대한축구협회 공지사항",
+"url": "https://www.kfa.or.kr/live/live.php?act=notice",
+"group": "민간·비영리",
+"what": "홍보 콘텐츠·행사 운영 자체 입찰(이메일 접수)",
+"checked": "2026-12-23",
+"added": "2026-12-23"
+},
+{
+"name": "부산문화재단 입찰공고",
+"url": "https://www.bscf.or.kr/view.do?no=1011",
+"group": "문화재단·진흥원",
+"what": "축제·행사 운영 용역",
+"checked": "2026-12-23",
+"added": "2026-12-23"
+},
+{
+"name": "경기문화재단 입찰",
+"url": "https://www.ggcf.kr/boards/bulletinBoards/articles",
+"group": "문화재단·진흥원",
+"what": "문화유산 영상기록·행사 용역",
+"checked": "2026-12-23",
+"added": "2026-12-23"
+},
+{
+"name": "삼성자산운용 공지사항",
+"url": "https://www.samsungfund.com/fund/lounge/notice.do",
+"group": "민간·비영리",
+"what": "영상·SNS·디지털 마케팅 대행사 선정",
+"checked": "2026-12-23",
+"added": "2026-12-23"
 }
 ]
