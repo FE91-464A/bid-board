@@ -1057,5 +1057,53 @@
 "what": "영상·SNS·디지털 마케팅 대행사 선정",
 "checked": "2026-12-23",
 "added": "2026-12-23"
+},
+{
+"name": "서울시 누리집 입찰공고",
+"url": "https://www.seoul.go.kr/news/news_tender.do",
+"group": "지자체",
+"what": "영상·SNS·행사 용역 공고문과 사전규격",
+"checked": "2026-12-24",
+"added": "2026-12-24"
+},
+{
+"name": "전주문화재단 입찰공고",
+"url": "https://www.jjcf.or.kr/main/inner.php?sMenu=F1400",
+"group": "문화재단·진흥원",
+"what": "축제·행사 운영 용역(전주 지역제한 많음)",
+"checked": "2026-12-24",
+"added": "2026-12-24"
+},
+{
+"name": "강원관광재단 고시/공고",
+"url": "https://www.gwto.or.kr/www/selectBbsNttList.do?bbsNo=3&key=23",
+"group": "문화재단·진흥원",
+"what": "포럼·컨퍼런스·관광행사 대행",
+"checked": "2026-12-24",
+"added": "2026-12-24"
+},
+{
+"name": "한국공예·디자인문화진흥원 입찰공고",
+"url": "https://www.kcdf.or.kr/brd/board/339/L/menu/286",
+"group": "공기업·공공기관",
+"what": "전시 운영 대행·아카이빙·콘텐츠 제작",
+"checked": "2026-12-24",
+"added": "2026-12-24"
+},
+{
+"name": "충남콘텐츠진흥원 입찰공고",
+"url": "https://ccon.kr/bbs/board.php?bo_table=bnt",
+"group": "문화재단·진흥원",
+"what": "영상·쇼케이스 용역",
+"checked": "2026-12-24",
+"added": "2026-12-24"
+},
+{
+"name": "광주정보문화산업진흥원 입찰공고",
+"url": "https://www.gicon.or.kr/board.es?mid=a10205000000&bid=0020",
+"group": "문화재단·진흥원",
+"what": "콘텐츠 프로그램·행사 운영",
+"checked": "2026-12-24",
+"added": "2026-12-24"
 }
 ]
