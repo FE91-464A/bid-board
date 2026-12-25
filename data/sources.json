@@ -1105,5 +1105,61 @@
 "what": "콘텐츠 프로그램·행사 운영",
 "checked": "2026-12-24",
 "added": "2026-12-24"
+},
+{
+"name": "숙명여자대학교 입찰공고",
+"url": "https://www.sookmyung.ac.kr/kr/news/bidding.do",
+"group": "대학·병원",
+"what": "다큐멘터리 제작 등 학교 자체입찰",
+"checked": "2026-12-25",
+"added": "2026-12-25"
+},
+{
+"name": "아주대학교 입찰공고",
+"url": "https://www.ajou.ac.kr/kr/guide/bidding.do",
+"group": "대학·병원",
+"what": "홍보영상·유튜브 영상 콘텐츠 제작",
+"checked": "2026-12-25",
+"added": "2026-12-25"
+},
+{
+"name": "경희대학교 입찰공고",
+"url": "https://www.khu.ac.kr/kor/user/bbs/BMSR00040/list.do?menuNo=200282",
+"group": "대학·병원",
+"what": "홍보영상·동영상 콘텐츠 개발(가끔)",
+"checked": "2026-12-25",
+"added": "2026-12-25"
+},
+{
+"name": "한국국제문화교류진흥원 입찰공고",
+"url": "https://www.kofice.or.kr/www/bbs/list.do?mnucd=171&scBbsMngSn=8",
+"group": "공기업·공공기관",
+"what": "한류 행사·해외 공연 운영 대행",
+"checked": "2026-12-25",
+"added": "2026-12-25"
+},
+{
+"name": "한국방송광고진흥공사 입찰공고",
+"url": "https://www.kobaco.co.kr/site/main/board/bidding_notice/list",
+"group": "공기업·공공기관",
+"what": "공익광고 영상 제작, 사전공고",
+"checked": "2026-12-25",
+"added": "2026-12-25"
+},
+{
+"name": "화성FC 공지사항",
+"url": "https://www.hwaseongfc.com/news/notice.php?boardid=notice",
+"group": "프로스포츠 구단",
+"what": "시즌 사진·영상, 홈경기 행사 운영",
+"checked": "2026-12-25",
+"added": "2026-12-25"
+},
+{
+"name": "인천유나이티드 공지사항",
+"url": "https://www.incheonutd.com/fanzone/feeds_notice.php",
+"group": "프로스포츠 구단",
+"what": "영상·디자인 콘텐츠, 홈경기 이벤트 대행",
+"checked": "2026-12-25",
+"added": "2026-12-25"
 }
 ]
