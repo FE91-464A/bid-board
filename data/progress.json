@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25T10:52+09:00",
+ "updated": "2026-12-29T11:03+09:00",
  "items": {
   "x1217-nc": {
    "stage": "접수 완료",
@@ -33,49 +33,49 @@
      "step": "접수증·송신이력 보관",
      "at": "12/17 11:53",
      "todo": "송수신 상세이력 캡처",
-     "who": "피클",
+     "who": "",
      "done": true
     },
     {
      "step": "개찰·평가",
      "at": "",
      "todo": "나라장터 공고 원문에서 개찰일시·평가 방식(협상/적격) 확인 → 여기 날짜 채움",
-     "who": "AI팀",
+     "who": "",
      "done": false
     },
     {
      "step": "제안 설명회·PT",
      "at": "",
      "todo": "공고문에 PT 있으면 발표 자료 준비",
-     "who": "AI팀",
+     "who": "",
      "done": false
     },
     {
      "step": "우선협상·계약",
      "at": "",
      "todo": "결과 통보 오면 계약서 검토(과업 범위·지급 조건)",
-     "who": "AI팀",
+     "who": "",
      "done": false
     },
     {
      "step": "계약 체결",
      "at": "",
      "todo": "날인",
-     "who": "요술",
+     "who": "",
      "done": false
     },
     {
      "step": "착수·2027 시즌 제작",
      "at": "",
      "todo": "착수 보고·촬영 일정 확정",
-     "who": "요술",
+     "who": "",
      "done": false
     },
     {
      "step": "납품·검수 / 정산",
      "at": "",
      "todo": "세금계산서 발행",
-     "who": "피클",
+     "who": "",
      "done": false
     }
    ],
@@ -94,37 +94,37 @@
    "checklist": [
     {
      "item": "자격 요건 원문 대조(AND/OR)",
-     "who": "AI팀",
+     "who": "",
      "done": true
     },
     {
      "item": "제출 파일 9종 동결·해시 대조",
-     "who": "AI팀",
+     "who": "",
      "done": true
     },
     {
      "item": "국세·지방세 납세증명서",
-     "who": "피클",
+     "who": "",
      "done": true
     },
     {
      "item": "노란 기입 칸 전수 채움",
-     "who": "피클",
+     "who": "",
      "done": true
     },
     {
      "item": "나라장터 공동인증서 로그인",
-     "who": "요술",
+     "who": "",
      "done": true
     },
     {
      "item": "투찰가 입력 = 가격제안서 기재액 대조",
-     "who": "요술",
+     "who": "",
      "done": true
     },
     {
      "item": "제출 → 접수번호·시각",
-     "who": "요술",
+     "who": "",
      "done": true
     }
    ],
@@ -160,7 +160,7 @@
    "updated": "2026-12-17 12:00"
   },
   "x1212-hw": {
-   "stage": "개찰·심사",
+   "stage": "종료",
    "stages": [
     "진행 결정",
     "원문·자격 확인",
@@ -196,48 +196,27 @@
      "step": "접수 확인",
      "at": "12/13",
      "todo": "반송 없음 확인",
-     "who": "AI팀",
+     "who": "",
      "done": true
     },
     {
      "step": "평가 결과",
-     "at": "",
-     "todo": "결과 통보 확인 (발표일 [모름])",
-     "who": "AI팀",
-     "done": false
-    },
-    {
-     "step": "계약",
-     "at": "",
-     "todo": "선정 시 계약서 검토·날인",
-     "who": "요술",
-     "done": false
-    },
-    {
-     "step": "1월 합동 촬영",
-     "at": "2027-01",
-     "todo": "인원 사진 30 vs 영상 40 확인",
-     "who": "요술",
-     "done": false
-    },
-    {
-     "step": "납품·정산",
-     "at": "",
-     "todo": "세금계산서",
-     "who": "피클",
-     "done": false
+     "at": "12/18",
+     "todo": "결과 통보 받음",
+     "who": "",
+     "done": true
     }
    ],
    "yosul": [],
    "checklist": [
     {
      "item": "제출 2통 발송·반송 확인",
-     "who": "피클",
+     "who": "",
      "done": true
     },
     {
      "item": "결과 공지 확인",
-     "who": "AI팀",
+     "who": "",
      "done": false
     }
    ],
@@ -272,10 +251,10 @@
     }
    ],
    "risks": [],
-   "updated": "2026-12-17 12:00"
+   "updated": "2026-12-29 09:00"
   },
   "b1215-05": {
-   "stage": "채점표",
+   "stage": "초안",
    "stages": [
     "진행 결정",
     "원문·자격 확인",
@@ -315,222 +294,94 @@
     {
      "what": "1단계 참여 회신·확약서·보안서약서",
      "at": "2026-12-17 09:23",
-     "no": "메일 발송(피클)"
+     "no": "메일 발송"
     }
    ],
    "after": [
     {
      "step": "2단계 제안서 접수",
      "at": "2027-01-04 11:00",
-     "todo": "요술 \"보내\" 후 발송·수신 확인",
-     "who": "피클",
+     "todo": "",
+     "who": "",
      "done": false
     },
     {
      "step": "1차 결과",
      "at": "1월 첫째 주",
-     "todo": "통보 확인",
-     "who": "AI팀",
+     "todo": "",
+     "who": "",
      "done": false
     },
     {
      "step": "2차 PT",
      "at": "1월 둘째 주",
-     "todo": "발표본 12~15쪽·요술 리허설",
-     "who": "요술",
+     "todo": "",
+     "who": "",
      "done": false
     },
     {
      "step": "계약·착수",
      "at": "",
-     "todo": "계약서 검토 → 날인",
-     "who": "요술",
+     "todo": "",
+     "who": "",
      "done": false
     },
     {
      "step": "월 정기 제작",
      "at": "2027",
-     "todo": "월간 제작 캘린더",
-     "who": "AI팀",
+     "todo": "",
+     "who": "",
      "done": false
     }
    ],
    "yosul": [
     {
-     "what": "PM·발표자 본인 확정 + PT 불가 요일",
-     "due": "12/19",
-     "done": false
+     "what": "발표 준비",
+     "done": false,
+     "due": ""
     },
     {
-     "what": "영상 기획안 주제(무이자 / K-세일)",
-     "due": "12/19",
-     "done": false
+     "what": "서류 준비",
+     "done": false,
+     "due": ""
     },
     {
-     "what": "전담 인력 명단(배너 디자이너)",
-     "due": "12/22",
-     "done": false
-    },
-    {
-     "what": "실작업 포트폴리오 10~20개",
-     "due": "12/22",
-     "done": false
-    },
-    {
-     "what": "AI로 만든 실제 작업물",
-     "due": "12/22",
-     "done": false
-    },
-    {
-     "what": "긴급 대응 약속 수준(SLA)",
-     "due": "12/22",
-     "done": false
-    },
-    {
-     "what": "회사소개서 공개 범위",
-     "due": "12/24",
-     "done": false
-    },
-    {
-     "what": "견적 금액 승인",
-     "due": "12/30",
-     "done": false
-    },
-    {
-     "what": "최종 발송 승인 '보내'",
-     "due": "1/4 10:30",
-     "done": false
+     "what": "견적 준비",
+     "done": false,
+     "due": ""
     }
    ],
    "checklist": [
     {
-     "item": "채점표(만점 조건) v1",
-     "who": "AI팀",
+     "item": "서류 준비",
+     "who": "",
+     "done": false
+    },
+    {
+     "item": "발표 준비",
+     "who": "",
+     "done": false
+    },
+    {
+     "item": "견적 준비",
+     "who": "",
+     "done": false
+    },
+    {
+     "item": "제출 준비",
+     "who": "",
      "done": true
-    },
-    {
-     "item": "이벤트 페이지 원문 확보",
-     "who": "AI팀",
-     "done": true
-    },
-    {
-     "item": "브랜드 가이드 체크리스트(수치·규격만)",
-     "who": "AI팀",
-     "done": false
-    },
-    {
-     "item": "메시지·CTA 설계표",
-     "who": "AI팀",
-     "done": false
-    },
-    {
-     "item": "배너 10종·영상 스토리보드·ChatGPT 광고 시안 v1",
-     "who": "AI팀",
-     "done": false
-    },
-    {
-     "item": "견적 산출근거·추천안",
-     "who": "AI팀",
-     "done": false
-    },
-    {
-     "item": "PPT v1 조립·회사소개서 v1",
-     "who": "AI팀",
-     "done": false
-    },
-    {
-     "item": "브랜드 가이드 파일 노트북으로",
-     "who": "피클",
-     "done": false
-    },
-    {
-     "item": "포트폴리오 후보 20개 목록(공개 허락 여부 포함)",
-     "who": "피클",
-     "done": false
-    },
-    {
-     "item": "협업 인력 경력 증빙·동의",
-     "who": "피클",
-     "done": false
-    },
-    {
-     "item": "회사소개서용 서류 PDF(사업자등록증·소득금액증명)",
-     "who": "피클",
-     "done": false
-    },
-    {
-     "item": "PT 후보 주 캘린더 비우기·1/4 알림",
-     "who": "피클",
-     "done": false
     }
    ],
    "score": {
     "summary": "",
     "items": [],
-    "note": "채점표 9항목 · 세부 내용 비공개",
-    "count": 9
+    "note": "비공개"
    },
-   "rounds": [
-    {
-     "round": "R1",
-     "date": "12/22",
-     "score": null
-    },
-    {
-     "round": "R2",
-     "date": "12/26",
-     "score": null
-    },
-    {
-     "round": "R3",
-     "date": "12/30",
-     "score": null
-    },
-    {
-     "round": "R4",
-     "date": "1/2",
-     "score": null
-    }
-   ],
-   "files": [
-    {
-     "name": "제안서 설계",
-     "version": "v1",
-     "status": "초안"
-    },
-    {
-     "name": "만점 조건표·요청 목록",
-     "version": "v1",
-     "status": "초안"
-    },
-    {
-     "name": "이벤트 원문",
-     "version": "12/17",
-     "status": "자료"
-    },
-    {
-     "name": "확약서·보안서약서",
-     "version": "기입본",
-     "status": "제출 완료(12/17 09:23)"
-    },
-    {
-     "name": "제안서 PPT",
-     "version": "없음",
-     "status": "미착수"
-    },
-    {
-     "name": "제안서 PDF",
-     "version": "없음",
-     "status": "미착수"
-    },
-    {
-     "name": "회사소개서 PDF",
-     "version": "없음",
-     "status": "미착수"
-    }
-   ],
+   "rounds": [],
+   "files": [],
    "risks": [],
-   "updated": "2026-12-17 12:00"
+   "updated": "2026-12-26 01:28"
   }
  }
 }

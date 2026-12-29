@@ -1161,5 +1161,133 @@
 "what": "영상·디자인 콘텐츠, 홈경기 이벤트 대행",
 "checked": "2026-12-25",
 "added": "2026-12-25"
+},
+{
+"name": "인하공업전문대학 전자입찰",
+"url": "https://bid.inhatc.ac.kr",
+"group": "대학·병원",
+"what": "학생 캠프·성과공유회 행사 운영",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "제주SK FC 공지사항",
+"url": "https://www.jejuskfc.com/board/notice/list",
+"group": "프로스포츠 구단",
+"what": "시즌 영상·디자인 콘텐츠 제작",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "성남FC 공지사항",
+"url": "https://www.seongnamfc.com/media/notice",
+"group": "프로스포츠 구단",
+"what": "시즌 영상콘텐츠 기획·제작",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "대구FC 공지사항",
+"url": "https://www.daegufc.co.kr/board/list.php?code=notice",
+"group": "프로스포츠 구단",
+"what": "영상·웹예능·디자인, 홈경기 운영",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "KBO 보도자료",
+"url": "https://www.koreabaseball.com/MediaNews/Notice/List.aspx",
+"group": "프로스포츠 구단",
+"what": "팬페스트 등 행사 대행 사업자 선정",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "대한야구소프트볼협회 입찰공고",
+"url": "http://www.korea-baseball.com/board/post_list?board_idx=9",
+"group": "민간·비영리",
+"what": "대회 운영 대행, 홍보 콘텐츠",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "성신여자대학교 입찰공고",
+"url": "https://www.sungshin.ac.kr/main_kor/11118/subview.do",
+"group": "대학·병원",
+"what": "신입생 캠프 등 행사 용역",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "전주대학교 구매/입찰",
+"url": "https://jj.ac.kr/jj/community/notice06.do",
+"group": "대학·병원",
+"what": "해커톤·산학협력주간 행사 운영",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "상명대학교 입찰공고",
+"url": "https://www.smu.ac.kr/kor/intro/Information4.do",
+"group": "대학·병원",
+"what": "사업단 행사 운영",
+"checked": "2026-12-28",
+"added": "2026-12-28"
+},
+{
+"name": "대한양궁협회 공지",
+"url": "https://www.archery.or.kr/mediaRoom/notice",
+"group": "민간·비영리",
+"what": "사진·영상·SNS 통합 대행, 대회·수업 운영",
+"checked": "2026-12-29",
+"added": "2026-12-29"
+},
+{
+"name": "대한상공회의소 공지사항",
+"url": "http://www.korcham.net/nCham/Service/Kcci/appl/KcciNoticeList.asp",
+"group": "민간·비영리",
+"what": "기념식·포럼 행사대행, 영상제작",
+"checked": "2026-12-29",
+"added": "2026-12-29"
+},
+{
+"name": "현대차 정몽구 재단 공지사항",
+"url": "https://www.hyundai-cmkfoundation.org/usr/board/notice/list",
+"group": "민간·비영리",
+"what": "페스티벌·포럼 행사 운영",
+"checked": "2026-12-29",
+"added": "2026-12-29"
+},
+{
+"name": "울산 HD FC 공지",
+"url": "https://www.uhdfc.com/board/board.php?buid=news_n",
+"group": "프로스포츠 구단",
+"what": "시즌 영상·이벤트·라이브 방송",
+"checked": "2026-12-29",
+"added": "2026-12-29"
+},
+{
+"name": "부산아이파크 공지사항",
+"url": "https://www.busanipark.com/news/notice_list.php",
+"group": "프로스포츠 구단",
+"what": "시즌 영상 콘텐츠 제작",
+"checked": "2026-12-29",
+"added": "2026-12-29"
+},
+{
+"name": "동의대학교 입찰",
+"url": "https://www.deu.ac.kr/www/deu-bids.do",
+"group": "대학·병원",
+"what": "산학협력단 행사·영상 제작",
+"checked": "2026-12-29",
+"added": "2026-12-29"
+},
+{
+"name": "한국디스플레이산업협회 공지",
+"url": "https://www.kdia.org/bbs/bbsList.jsp?mgrId=1",
+"group": "민간·비영리",
+"what": "전시회 SNS·홍보",
+"checked": "2026-12-29",
+"added": "2026-12-29"
 }
 ]

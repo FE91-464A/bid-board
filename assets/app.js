@@ -770,16 +770,15 @@ function progressPanel(b){
     ${g.risks[0]?`<div class="warn">⚠ ${esc(g.risks[0])}</div>`:''}</div>`;
   const sc=g.score.items.length?grid(['항목','배점','현재 예상'],g.score.items.map(i=>[esc(i.name),i.max??'—',i.now??'미채점']))
     :`<p class="muted">${esc(g.score.note||'평가표 원문 미확보')}</p>`;
-  const who=w=>g.checklist.filter(c=>c.who===w);
   return panel('진행 현황 · 채점표·할 일',head+steps+
     (g.receipts.length?'<h3>접수 기록</h3>'+grid(['무엇','접수 일시','번호·결과'],g.receipts.map(r=>[esc(r.what),esc(r.at),esc(r.no)])):'')+
-    '<h3>접수 이후 일정·할 일</h3>'+grid(['단계','일시','할 일','누가','상태'],g.after.map(a=>[esc(a.step),esc(a.at||'미확인'),esc(a.todo),esc(a.who),mark(a.done)]))+
+    '<h3>접수 이후 일정·할 일</h3>'+grid(['단계','일시','할 일','상태'],g.after.map(a=>[esc(a.step),esc(a.at||'미확인'),esc(a.todo),mark(a.done)]))+
     '<h3>채점표</h3>'+(g.score.summary?`<p><b>${esc(g.score.summary)}</b></p>`:'')+sc+
     (g.rounds.length?'<h3>채점 라운드</h3>'+grid(['라운드','날짜','점수'],g.rounds.map(r=>[esc(r.round),esc(r.date),esc(r.score||'예정')])):'')+
     (g.deadlines.length?'<h3>단계별 마감</h3>'+grid(['무엇','일시'],g.deadlines.map(x=>[esc(x.what),esc(x.at)])):'')+
     '<h3>요술이 할 것</h3>'+grid(['무엇','기한','상태'],g.yosul.map(y=>[esc(y.what),esc(y.due),mark(y.done)]))+
     (g.files.length?'<h3>제출 파일·최신 버전</h3>'+grid(['파일','버전','상태'],g.files.map(f=>[esc(f.name),esc(f.version),esc(f.status)])):'')+
-    '<h3>준비 서류 체크리스트</h3>'+['AI팀','피클','요술'].filter(w=>who(w).length).map(w=>`<p><b>${w}</b></p><ul class="progCheck">${who(w).map(c=>`<li class="${c.done?'done':''}">${c.done?'☑':'☐'} ${esc(c.item)}</li>`).join('')}</ul>`).join('')+
+    '<h3>준비 서류 체크리스트</h3>'+(g.checklist.length?`<ul class="progCheck">${g.checklist.map(c=>`<li class="${c.done?'done':''}">${c.done?'☑':'☐'} ${esc(c.item)}</li>`).join('')}</ul>`:'<p class="muted">없음</p>')+
     `<small class="muted">갱신 ${esc(g.updated)}</small>`,'progress');
 }
 function publicProgress(){
