@@ -1289,5 +1289,53 @@
 "what": "전시회 SNS·홍보",
 "checked": "2026-12-29",
 "added": "2026-12-29"
+},
+{
+"name": "포항스틸러스 공지",
+"url": "https://www.steelers.co.kr/board/notice?to=notice",
+"group": "프로스포츠 구단",
+"what": "경기 사진·영상·이벤트 용역",
+"checked": "2026-12-30",
+"added": "2026-12-30"
+},
+{
+"name": "성공회대학교 입찰공고",
+"url": "https://www.skhu.ac.kr/skhu/961/subview.do",
+"group": "대학·병원",
+"what": "새내기 행사·축제 용역",
+"checked": "2026-12-30",
+"added": "2026-12-30"
+},
+{
+"name": "한국장학재단 입찰 및 계약정보",
+"url": "https://www.kosaf.go.kr/ko/ininfo.do",
+"group": "공공기관",
+"what": "발대식·행사 대행",
+"checked": "2026-12-30",
+"added": "2026-12-30"
+},
+{
+"name": "한국자동차모빌리티산업협회 공지사항",
+"url": "https://www.kama.or.kr/",
+"group": "민간·비영리",
+"what": "전시 테마관·행사 대행",
+"checked": "2026-12-30",
+"added": "2026-12-30"
+},
+{
+"name": "홀트아동복지회 공지",
+"url": "https://love.holt.or.kr/notice/",
+"group": "민간·비영리",
+"what": "온라인 광고·홍보 용역",
+"checked": "2026-12-30",
+"added": "2026-12-30"
+},
+{
+"name": "부산관광공사 입찰공고",
+"url": "https://bto.or.kr/kor/CMS/Board/Board.do?mCode=MN051",
+"group": "공공기관",
+"what": "축제·행사 운영",
+"checked": "2026-12-30",
+"added": "2026-12-30"
 }
 ]
