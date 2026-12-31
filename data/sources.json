@@ -1337,5 +1337,53 @@
 "what": "축제·행사 운영",
 "checked": "2026-12-30",
 "added": "2026-12-30"
+},
+{
+"name": "건국대학교 입찰공고",
+"url": "https://www.konkuk.ac.kr/konkuk/2243/subview.do",
+"group": "대학·병원",
+"what": "입학식·졸업앨범·행사 운영",
+"checked": "2026-12-31",
+"added": "2026-12-31"
+},
+{
+"name": "세명대학교 입찰공고",
+"url": "https://www.semyung.ac.kr/prog/vwBoard/bbs02/kor/sub08_02_05/list.do",
+"group": "대학·병원",
+"what": "유튜브 영상·캠프 운영",
+"checked": "2026-12-31",
+"added": "2026-12-31"
+},
+{
+"name": "남서울대학교 입찰공고",
+"url": "https://nsu.ac.kr/?m1=page&menu_id=207",
+"group": "대학·병원",
+"what": "온라인 홍보·견적",
+"checked": "2026-12-31",
+"added": "2026-12-31"
+},
+{
+"name": "한국항공대학교 입찰공지",
+"url": "https://www.kau.ac.kr/kaulife/bid.php",
+"group": "대학·병원",
+"what": "성과전시·워크숍 운영",
+"checked": "2026-12-31",
+"added": "2026-12-31"
+},
+{
+"name": "스타빌 전자조달",
+"url": "https://www.starbill.co.kr/",
+"group": "전자입찰 플랫폼",
+"what": "대학 입찰 목록과 마감(상세는 로그인)",
+"checked": "2026-12-31",
+"added": "2026-12-31"
+},
+{
+"name": "UST 입찰공고",
+"url": "https://www.ust.ac.kr/bbs/BBSMSTR_000000000779/list.do",
+"group": "대학·병원",
+"what": "학위수여식·유튜브 용역 알림",
+"checked": "2026-12-31",
+"added": "2026-12-31"
 }
 ]
