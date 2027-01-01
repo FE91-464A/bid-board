@@ -514,6 +514,29 @@ function fitBoard(){
       ${group.length?list(group):'<span class="sub">해당 공고 없음</span>'}`:''}
   </section>`;
 }
+function adviceText(a){
+  return `<div>${esc(a.why)}</div><div class="adviceNeed"><b>풀 것:</b> ${esc(a.need)}</div>`;
+}
+function adviceList(){
+  if(!admin())return '';
+  const list=available().filter(b=>b.pick.advice&&b.stage!=='패스'&&!progressItem(b,Date.now()).reason)
+    .sort((a,b)=>a.pick.advice.rank-b.pick.advice.rank);
+  if(!list.length)return '';
+  const item=b=>{
+    const a=b.pick.advice;
+    return `<article class="adviceRow">
+      <div><a href="${esc(detailURL(b))}"><b>${esc(a.rank)}위</b> ${esc(b.title)}</a>${adviceText(a)}</div>
+      <div class="money">${amount(b)}</div><div class="due">${due(b)}</div>${decide(b)}
+    </article>`;
+  };
+  const more=list.length>5?`<details ${$('.adviceList details[open]')?'open':''}><summary>더 보기 · ${list.length-5}건</summary>${list.slice(5).map(item).join('')}</details>`:'';
+  return panel('입찰하면 좋은 것',list.slice(0,5).map(item).join('')+more,'adviceList');
+}
+function adviceDetail(b){
+  if(!admin())return '';
+  const a=b.pick.advice,edit=btn('추천 편집','advice',b.id);
+  return a?panel(`입찰하면 좋은 것 · ${esc(a.rank)}위`,adviceText(a)+edit,'adviceDetail'):edit;
+}
 function board(){
   const p=applied(),[sort,dir]=currentSort(p),phone=media.matches;
   visible=listFor('',p);
@@ -521,7 +544,7 @@ function board(){
   const showShortcut=authorized()&&!page;
   const liveCount=showShortcut?progressItems().filter(x=>!x.reason).length:0;
   const shortcut=showShortcut?`<a class="button primary glanceLink" href="#/progress">진행${liveCount?' '+liveCount+'건':''} 한눈에</a>`:'';
-  const head=shortcut+(!page&&!active.length?fitBoard():'')+docFilter(p);
+  const head=(!page?adviceList():'')+shortcut+(!page&&!active.length?fitBoard():'')+docFilter(p);
   const chip=(title,path,target,on,offPath=page,off=null)=>{
     const filters=cats[path]?{...target,cat:cats[path]}:target;
     return [title,bids.filter(b=>matches(b,filters)).length,on&&off?route(offPath,off):route(path,target),on,on&&off];
@@ -830,6 +853,7 @@ function bidDetail(b){
     ${authorized()&&b.safe?'<small id="clock">'+remaining(b)+'</small>':''}`,'decision');
   return `<div class="detail"><div class="spread pager">${back()}<div class="row">${next(-1,'‹ 이전')} ${next(1,'다음 ›')}</div></div>
     <div class="heading"><h1>${esc(b.title)}</h1><p>${esc([b.org,b.tags.join('·'),sourceName(b)].join(' · '))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</p></div>
+    ${adviceDetail(b)}
     <div class="detailGrid">${summary}<div class="detailBody">
     ${progressPanel(b)}
     ${progressPage(b)}
@@ -944,7 +968,7 @@ function glance(){
 }
 function progress(){
   if(!authorized())return title('진행','진행·접수 공고 현황 (공고를 누르면 상세)')+publicProgress()+(session.user?'':panel('편집',account()));
-  if(!params.view&&!params.mine&&!params.stage&&!params.week&&!params.left)return glance();
+  if(!params.view&&!params.mine&&!params.stage&&!params.week&&!params.left)return adviceList()+glance();
   const all=progressRows({}),list=progressRows(params),table=params.view==='table';
   const group=[...stages,...(all.some(b=>b.stage==='미결정')?['미결정']:[])];
   const controls=title('진행','단계별 공고와 남은 서류를 확인하세요. 찜한 공고도 함께 표시됩니다.')+
@@ -1166,7 +1190,7 @@ function describe(value){
   return String(value);
 }
 function fieldName(k,b){
-  return b?.files.find(f=>k===f.key||k==='who_'+f.key)?.name||({choice:'결정',stage:'단계',result:'결과',receipt:'접수 증빙',winPrice:'낙찰가',pass_reason:'패스 이유',owner:'담당',star:'찜',override:'판정 보정',rank:'순위',ack:'정정 확인',deadline:'마감',deadline_text:'제출 일정·방법',amount:'금액',conds:'조건',req:'요구 조건',status:'상태',expiry:'만료일',region:'소재지',role:'역할'})[k]||k;
+  return b?.files.find(f=>k===f.key||k==='who_'+f.key)?.name||({advice:'추천',choice:'결정',stage:'단계',result:'결과',receipt:'접수 증빙',winPrice:'낙찰가',pass_reason:'패스 이유',owner:'담당',star:'찜',override:'판정 보정',rank:'순위',ack:'정정 확인',deadline:'마감',deadline_text:'제출 일정·방법',amount:'금액',conds:'조건',req:'요구 조건',status:'상태',expiry:'만료일',region:'소재지',role:'역할'})[k]||k;
 }
 async function save(kind,key,before,patch,message='저장했습니다.',undo){
   const uid=session.user?.uid;
@@ -1174,6 +1198,7 @@ async function save(kind,key,before,patch,message='저장했습니다.',undo){
     await session.commit(kind,key,before,patch);
     alertBox('');notify(message,undo);
   }catch(e){
+    if(kind==='pick'&&Object.hasOwn(patch,'advice')&&(!admin()||session.user?.uid!==uid))return;
     if(e.detail){
       const d=e.detail;
       alertBox(`방금 ${d.actor}님이 ${fieldName(d.key,findBid(key))} ${describe(d.before)} → ${describe(d.after)}로 바꿈`,()=>{
@@ -1213,6 +1238,15 @@ function action(act,v){
   switch(act){
     case 'close':sheet.close();break;
     case 'menu':menu();break;
+    case 'advice':{
+      if(!admin()||!b)break;
+      const a=p.advice;
+      openSheet('추천 편집',field('순위 (1~9, 비우면 추천 없앰)','rank',a?.rank,'number','min="1" max="9" step="1"')+
+        field('이유','why',a?.why)+field('풀 것','need',a?.need),x=>{
+          if(admin())savePick(b,{advice:x.rank?{rank:Number(x.rank),why:x.why.trim(),need:x.need.trim(),checked:today()}:null});
+        },'저장','adviceForm');
+      break;
+    }
     case 'go':
       if(!canDecide())break;
       if(!b)break;
@@ -1473,10 +1507,22 @@ async function boot(){
     if(session.user?.uid!==state.user?.uid||session.role!==state.role){
       fitView='';ownedSelection=undefined;
       if(sheet.open)sheet.close();
+      if(sheet.classList.contains('adviceForm')){sheet.replaceChildren();handleForm=null}
       alertBox('');$('#toast').hidden=true;toastAction=null;
     }
     const had=!!session.profile;
-    session=state;render();
+    session=state;
+    // 추천은 변경 이력과 되돌리기 대상에서도 제외한다.
+    if(!admin()&&state.picks){
+      const picks=new Map();
+      for(const [key,{advice,history,...pick}] of state.picks){
+        if(history)pick.history=history.map(h=>({...h,changes:(h.changes||[]).filter(c=>c.key!=='advice')}))
+          .filter(h=>h.changes.length);
+        picks.set(key,pick);
+      }
+      session={...state,picks};
+    }
+    render();
     // 진행·거절 결과 읽기 창구 — 로그인·권한 있는 사람 화면에서만 값이 나옴
     window.boardDecisions=()=>authorized()?[...session.picks].filter(([k,v])=>['진행','패스'].includes(v.choice)).map(([id,v])=>({id,title:findBid(id)?.title||'',choice:v.choice,stage:v.stage||'',reason:v.pass_reason||'',by:v.updatedName||'',at:v.updatedAt?.toMillis?.()||null})):null;
     if(!had&&state.profile)notify('회사 자격 기준으로 판정을 표시합니다.',()=>go('#/progress?mine=1'),'내 담당 '+bids.filter(myBid).length+'건');

@@ -614,3 +614,22 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
   .needs .needNow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
   .needs .needNow small{margin:0}
 }
+
+.adviceRow{display:grid;grid-template-columns:minmax(0,1fr) 145px 130px 210px;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.adviceRow>div:first-child>a{display:block;color:var(--ink);font-size:16px;font-weight:700;margin-bottom:4px}
+.adviceRow a b,.adviceList summary{color:var(--accent)}
+.adviceNeed{color:var(--sub);margin-top:3px}
+.adviceList small,.adviceList summary{font-size:13px}
+.adviceList summary{cursor:pointer;padding:8px 0}
+.adviceDetail button,[data-act=advice]{margin:8px 0}
+.adviceRow .decide{margin:0}
+.adviceRow .decide button{padding:8px 4px;white-space:nowrap}
+.adviceRow .decideGo{flex:2}
+@media(max-width:960px){
+  .adviceRow{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .adviceRow>div:first-child,.adviceRow .decide{grid-column:1/-1}
+  .adviceRow .due{text-align:right}
+  .adviceRow .decideGo{flex:1}
+}
+.adviceList details:not([open]) .adviceRow{display:none}
+[data-theme=dark] .adviceRow .decideGo:not(.on){color:var(--page)}
