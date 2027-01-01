@@ -335,6 +335,10 @@ footer .primary{flex:1;min-height:42px}
   .sources tbody tr{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
   .sources td:nth-child(2),.sources td:last-child{color:var(--sub);font-size:12px}
 }
+@media(max-width:375px){
+  .shell:has(.phoneLogin){padding-inline:8px;gap:2px}
+  .shell:has(.phoneLogin) .icon{width:32px}
+}
 @media(max-width:355px){
   .shell{padding-inline:8px;gap:2px}
   .shell .icon{width:32px}
@@ -575,7 +579,6 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 
 /* 필요 자격·서류 */
 .needs{--small:13px}
-body:has(.needs) .shell :is(.dot,.newMark,.user){font-size:13px}
 .needFilters{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
 .needFilters b{font-size:16px}
 .needs table{table-layout:fixed;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);font-size:14px;margin:12px 0 24px}
