@@ -633,3 +633,24 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 }
 .adviceList details:not([open]) .adviceRow{display:none}
 [data-theme=dark] .adviceRow .decideGo:not(.on){color:var(--page)}
+
+.qualSwitch{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 0}
+.qualSwitch small{font-size:13px;color:var(--sub)}
+.qualCell{width:100%;min-width:0;max-width:360px;font-size:13px;line-height:1.5;color:var(--sub);overflow-wrap:anywhere;white-space:normal;text-align:left}
+.qualCell div{display:flex;gap:6px;justify-content:space-between;margin-top:4px}
+.qualCell div span{min-width:0;word-break:normal}
+.qualCell div b{flex:none;white-space:nowrap}
+.qualCell .ok{color:var(--ok)}
+.qualCell .warn{color:var(--warn)}
+.qualCell .no{color:var(--no)}
+.qualCell summary{color:var(--accent);cursor:pointer;padding:5px 0}
+.adviceRow .qualCell,.bidCard .qualCell,.adviceDetail .qualCell{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--sunken)}
+.adviceRow>div,.board td:first-child .row{min-width:0;overflow-wrap:anywhere}
+@media(max-width:780px){
+  .qualSwitch small{width:100%}
+  .qualCell{max-width:none}
+}
+
+.qualSwitch{scroll-margin-top:72px}
+.qualCell>.badge{display:table;margin-bottom:3px}
+.qualCell div b{background:transparent}
