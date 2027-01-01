@@ -516,7 +516,7 @@ function fitBoard(){
   for(const row of box.no){
     const {b}=row;
     // pending은 대체 업종 충족을 반영하고 같은 공고의 중복 키를 제거한다.
-    if(b.pick.override?.value)continue;
+    if(b.pick.override?.value||laneOf(b)!=='shoot')continue; // 순위는 촬영만
     const pending=qualsOf(b)?.filter(q=>['없음','일부'].includes(checkQual(q).state)).flatMap(q=>q.any||[])??b.check.pending;
     for(const key of unique(pending)){
       if(!FIXABLE.includes(key)&&!key.startsWith('업종'))continue;
@@ -555,8 +555,8 @@ function fitBoard(){
         ${btn(go.length+'건 마감 순으로 보기','showFit','go','primary',go.length?'':'disabled')}
         <div class="fitLinks">${toggle('fix','확인 중·안 읽음')}${toggle('no','자격 부족')}</div>
       </section>
-      <section class="fitRanking"><h2>보완 공고가 많이 요구하는 서류</h2>
-        <small>자격 부족 ${no.length}건 중 요구하는 곳 수 · 누르면 그 공고만</small>
+      <section class="fitRanking"><h2>촬영 공고가 많이 요구하는 서류</h2>
+        <small>자격이 부족한 촬영 공고 ${no.filter(({b})=>laneOf(b)==='shoot').length}건 중 요구하는 곳 수 · 누르면 그 공고만</small>
         ${ranking||'<p class="sub">집계할 보완 서류가 없습니다.</p>'}
       </section>
     </div>
