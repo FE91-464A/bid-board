@@ -88,8 +88,8 @@ function themeOptions(){
 }
 function nav(){
   const correction=bids.some(b=>b.change&&b.pick.choice==='진행'&&b.pick.ack!==b.change);
-  return [['','공고'],['progress','진행'+(correction?' •':'')],['qual','자격'],['sources','수집 상태'+(sources.some(isNewSource)?' <small class="newMark">새 '+sources.filter(isNewSource).length+'</small>':'')],['admin','관리'+(admin()?'':' <svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" aria-label="관리자 전용"><rect x="1" y="6" width="10" height="7" rx="1"/><path d="M3 6V4a3 3 0 0 1 6 0v2"/></svg>')]].map(([k,t])=>
-    `<a class="${(k===''?(listing()||page==='bid'):k===page)?'current':''}" href="${route(k)}">${t}${k==='sources'?dot():''}</a>`).join('');
+  return [['','공고'],['progress','진행'+(correction?' •':'')],['need','자격·서류'],['sources','수집 상태'+(sources.some(isNewSource)?' <small class="newMark">새 '+sources.filter(isNewSource).length+'</small>':'')],['admin','관리'+(admin()?'':' <svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" aria-label="관리자 전용"><rect x="1" y="6" width="10" height="7" rx="1"/><path d="M3 6V4a3 3 0 0 1 6 0v2"/></svg>')]].map(([k,t])=>
+    `<a class="${(k===''?(listing()||page==='bid'):k===page||k==='need'&&page==='qual')?'current':''}" href="${route(k)}">${t}${k==='sources'?dot():''}</a>`).join('');
 }
 function dot(){if(meta.failed_count==null&&!meta.failed?.length)return '<span class="dot warn">● 수집 확인</span>';const n=meta.failed?.length||0;return `<span class="dot ${n?'warn':'ok'}" title="수집 실패 ${n}곳">● ${n?'실패 '+n+'곳':'정상'}</span>`}
 function header(){
@@ -908,7 +908,7 @@ function progressLine({b,c,end,first,next,reason,quals}){
     <div><strong>${name}</strong><div>${esc(b.org||'발주처 원문 확인')}</div>
       ${fieldText('금액',c.money||b.amount||'원문 확인')}${fieldText('할 일',c.work||b.work||'원문 확인')}</div>
     <div>${pending?'<strong>조건 정리 전</strong>':''}
-      ${quals.map(q=>`<div><b class="${q.state==='있음'?'owned':q.state==='없음'?'blocked':'unknown'}">${q.state}</b> ${esc(q.name)}${q.note?`<small class="qualMemo">${esc(q.note)}</small>`:''}</div>`).join('')||'자격은 원문 확인'}
+      ${quals.map(q=>`<div><b class="${q.state==='있음'?'owned':q.state==='없음'?'blocked':'unknown'}">${q.state}</b> ${esc(q.name)}${q.note?`<small class="qualMemo">${memoHTML(q.note)}</small>`:''}</div>`).join('')||'자격은 원문 확인'}
       ${!conditions.has(b.id)?fieldText('조건',b.conds):''}</div>
     <div>${fieldText('인력',c.people)}${fieldText('공동 참여',c.team)}${fieldText('평가',c.score)}${fieldText('참고',c.note)}
       ${!c.people&&!c.team&&!c.score&&!c.note?'인력과 평가 기준 원문 확인':''}</div>
@@ -1022,6 +1022,74 @@ function frequencyPanels(rows,draw){
   return panel('조건별 요구 빈도',known.map(draw).join('')||info('표시할 요구 조건이 없습니다.'))+
     (other.length?panel('분류 안 된 조건',recurringView()+other.map(draw).join('')):'');
 }
+function memoHTML(value){
+  if(!admin())return '';
+  return String(value??'').split(/(https:\/\/[^\s<>"']+)/gi)
+    .map((part,i)=>i%2?link(part,'서류 열기','button memoLink'):esc(part)).join('');
+}
+
+let needData;
+function needState(key){
+  if(key==='보증보험')return {html:'낼 때마다 가입'};
+  const row=profileRow(key),raw=status(row),memo=String(row.memo??'').trim();
+  const moving=['없음','부분','확인 필요'].includes(raw)&&memo.startsWith('진행 중');
+  const text=raw==='보유'?'완료':raw==='만료'?'다시 받기':moving?'진행 중':
+    raw==='부분'?'일부':raw==='없음'?'아직':'확인 필요';
+  const group=text==='완료'||moving?text:'남음';
+  const style='needStatus '+(group==='완료'?'ok':moving?'accent':raw==='만료'?'no':'');
+  const mark=text==='완료'?'✓ 완료':text;
+  let html=admin()?btn(mark,'profile',key,style):badge(mark,style);
+  if(raw==='보유'&&row.expiry){
+    const left=days(row.expiry);
+    html+='<small>'+esc(row.expiry)+'까지</small>';
+    if(left>=0&&left<=30)html+='<small class="warn">곧 만료 · '+left+'일 남음</small>';
+  }
+  if(admin()&&memo)html+='<small>'+memoHTML(memo)+'</small>';
+  return {group,html};
+}
+
+function needPage(){
+  const more='<a href="#/qual">공고별 조건 통계 보기 →</a>';
+  if(needData===undefined)return info('자격·서류 불러오는 중…');
+  if(!needData?.total||!Array.isArray(needData.quals)||!Array.isArray(needData.docs))
+    return info('필요 자격·서류를 불러오지 못했어. '+more);
+  const {quals,docs,total,checked}=needData,compare=canCompare();
+  const states=new Map(),groups=['완료','진행 중','남음'];
+  if(compare)for(const item of [...quals.flatMap(q=>q.parts),...docs])
+    if(!states.has(item.key))states.set(item.key,needState(item.key));
+  const filter=compare&&groups.includes(params.state)?params.state:'';
+  const show=p=>!filter||states.get(p.key)?.group===filter;
+  const filters=compare?'<div class="needFilters">'+['',...groups].map(group=>{
+    const count=[...states.values()].filter(s=>s.group===group).length;
+    return `<a href="${route('need',group?{state:group}:{})}" class="chip ${filter===group?'active':''}" ${filter===group?'aria-current="true"':''}>${group||'전체'}${group?' <b>'+count+'</b>':''}</a>`;
+  }).join('')+'</div>':'';
+  const now=compare?'<th class="needNow">지금</th>':'';
+  const fields=(p,split=false)=>{
+    const source=link(p.link,p.where||'바로가기')||esc(p.where);
+    const notes=[esc(p.cost),esc(p.period),source].filter(Boolean).join(' · ');
+    const part=p.label?`<strong>${split?`<a href="${qualURL(p.key)}">${esc(p.label)}</a>`:esc(p.label)}</strong> · `:'';
+    return (compare?`<td class="needNow">${states.get(p.key).html}</td>`:'')+
+      `<td>${part}${esc(p.need)}${notes?'<small>'+notes+'</small>':''}</td>`;
+  };
+  const shoot='사진·영상 '+esc(total.shoot)+'곳 중',event='행사 '+esc(total.event)+'곳 중';
+  const rows=quals.map(q=>{
+    const parts=q.parts.filter(show);
+    if(!parts.length)return '';
+    const span='rowspan="'+parts.length+'"';
+    const name=`<td ${span} class="needName"><a href="${qualURL(parts[0].key)}">${esc(q.name)}</a></td>`;
+    const count=(label,n)=>`<td ${span} class="needCount"><span>${label} </span><b>${esc(n)}</b>곳</td>`;
+    return '<tbody>'+parts.map((p,i)=>'<tr>'+(i?'':name+count(shoot,q.shoot)+count(event,q.event))+fields(p,q.parts.length>1)+'</tr>').join('')+'</tbody>';
+  }).join('');
+  const papers=docs.filter(show).map(p=>`<tbody><tr><td class="needName">${esc(p.name)}</td>${fields(p)}</tr></tbody>`).join('');
+  const table=(head,body)=>body?`<table><thead><tr>${head}${now}<th>필요한 것</th></tr></thead>${body}</table>`:'';
+  return `<div class="needs">${title('필요 자격·서류',esc(checked)+' 기준 · 자격 이름을 누르면 해당 공고를 볼 수 있어요.')}
+    ${filters}
+    ${table('<th class="needName">자격</th><th class="needCount">'+shoot+'</th><th class="needCount">'+event+'</th>',rows)}
+    ${papers?'<h2>제출 서류</h2>'+table('<th class="needName">서류</th>',papers):''}
+    ${!rows&&!papers?info('해당하는 항목이 없어요.'):''}
+    ${more}</div>`;
+}
+
 function qualifications(){
   const compareCompany=canCompare();
   const list=available(),n=list.length;
@@ -1036,7 +1104,7 @@ function qualifications(){
     const details=g?(caution?'<p class="warn">참고 자료 · 공식 기관에서 다시 확인 필요</p>':'')+Object.entries(g).filter(([k])=>!['key','note','memo','file','path','grade','org','agency','cost','period'].includes(k)).map(([k,v])=>line(esc(({name:'자격명',org:'기관',apply:'신청 경로',valid:'유효기간',solo:'개인사업자',link:'공식 출처',agency:'기관',cost:'비용',period:'기간',method:'신청',documents:'서류',url:'원문',validity:'유효기간',requirements:'요건'})[k]||k),link(v,'공식 안내 ↗')||esc(describe(v).replaceAll('[모름]','기관 확인 필요')))).join(''):'취득 방법 정리 중';
     const keyRows=g?['org','agency','cost','period'].filter(k=>g[k]).map(k=>line(({org:'기관',agency:'기관',cost:'비용',period:'기간'})[k],citation(String(g[k])))).join(''):'';
     return `<div class="narrow">${back('← 돌아가기')}${title(esc(label(id)),'열린 공고 '+n+'곳 중 '+required.length+'곳에서 요구')}<p class="kindLine">${kindTag(id)} ${esc(fixKind(id)[1])}</p>
-      ${compareCompany?panel('회사 자격',`<div class="row">${badge(status(row),tone(status(row)))}${esc(row.expiry||'')}${admin()?btn('상태 편집','profile',id):''}</div>${admin()?`<p>${esc(row.memo)} ${esc(row.next)}</p>`:''}${row.edited?`<small>최근 편집 ${esc(row.updatedName)} · ${recent(row.edited)}</small>`:''}`):''}
+      ${compareCompany?panel('회사 자격',`<div class="row">${badge(status(row),tone(status(row)))}${esc(row.expiry||'')}${admin()?btn('상태 편집','profile',id):''}</div>${admin()?`<small>${memoHTML(row.memo)} ${esc(row.next)}</small>`:''}${row.edited?`<small>최근 편집 ${esc(row.updatedName)} · ${recent(row.edited)}</small>`:''}`):''}
       ${panel('취득 방법',keyRows+`<details class="howto" ${matchMedia('(max-width:780px)').matches?'':'open'}><summary>신청 경로·유효기간 등 자세히</summary>`+details+(g?.link?(caution?'':'<p>신청 전 공식 기관의 최신 안내를 확인하세요.</p>'):'<p>'+link(...official)+'</p>')+'</details>')}
       ${panel('요구 공고',(compareCompany?`<div class="row">${btn('갖췄다고 가정 · +'+gained.length+'곳','toggle','assume','chip '+(assume?'active':''),'aria-pressed="'+!!assume+'"')}<small>다른 제한 남음 ${required.filter(b=>!gained.includes(b)&&b.check.result!=='진행 가능').length}곳</small></div>`:'')+
         (shown.map(b=>requirementLink(b,compareCompany?badge(assume?'가정 시 가능':b.check.result,assume?'ok':tone(b.check.result)):'')).join('')||info('해당 공고가 없습니다.')))}
@@ -1311,7 +1379,7 @@ function render(){
   if(active){const input=bar.querySelector('input');input.value=text;input.focus({preventScroll:true})}
   main.className=listing()?'listing':'';
   const docScroll=$('.docStrip')?.scrollLeft||0;
-  main.innerHTML=listing()?board():b?bidDetail(b):page==='progress'?progress():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
+  main.innerHTML=listing()?board():b?bidDetail(b):page==='progress'?progress():page==='need'?needPage():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
   if(expanded.length)main.querySelectorAll('.detail details').forEach((el,i)=>{el.open=!!expanded[i]});
   if(openConditions.length)main.querySelectorAll('.glance details').forEach(el=>el.open=openConditions.includes(el.dataset.expand));
   if(openGroups.length)main.querySelectorAll('.recurring').forEach(el=>el.open=openGroups.includes(el.dataset.group));
@@ -1398,6 +1466,7 @@ async function boot(){
   }
   if(!location.hash.startsWith('#/'))history.replaceState(null,'','#/');
   origin=here();loaded=true;render();
+  load('need').catch(()=>null).then(value=>{needData=value;if(page==='need')render()});
   load('progress').then(p=>{prog=p.items||{};render()}).catch(()=>{});
   if(meta.has_qual_guide)load('qual_guide').then(g=>{guide=g;if(page==='qual')render()}).catch(()=>{});
   startAuth(state=>{

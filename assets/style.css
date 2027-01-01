@@ -572,3 +572,42 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 .glanceRow details summary{color:var(--accent);cursor:pointer}
 .glanceRow details[open] summary span,.glanceRow details:not([open]) summary b{display:none}
 .glanceSummary b{display:inline-block;max-width:100%}
+
+/* 필요 자격·서류 */
+.needs{--small:13px}
+body:has(.needs) .shell :is(.dot,.newMark,.user){font-size:13px}
+.needFilters{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.needFilters b{font-size:16px}
+.needs table{table-layout:fixed;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);font-size:14px;margin:12px 0 24px}
+.needs th{font-size:13px}
+.needs th:first-child{border-top-left-radius:var(--radius)}
+.needs th:last-child{border-top-right-radius:var(--radius)}
+.needs .heading p{font-size:13px}
+@media(min-width:781px){
+  .needs tbody:not(:last-child) tr:last-child td{border-bottom:1px solid var(--line)}
+  .needs tbody:last-child td[rowspan]{border-bottom:none}
+  .needs tbody tr + tr td:first-child{padding-left:10px}
+}
+.needName{width:18%;font-weight:600}
+.needCount{width:13%;text-align:center}
+.needCount span{display:none}
+.needCount b{font-size:16px}
+.needNow{width:17%}
+.needStatus,.memoLink{padding:4px 9px;font-size:13px}
+.memoLink{color:var(--accent);margin:2px}
+@media(max-width:780px){
+  .needFilters{gap:6px}
+  .needFilters .chip{padding:6px 9px}
+  .needs table,.needs tbody,.needs tr,.needs td{display:block;width:100%;border:none}
+  .needs table{background:none}
+  .needs thead{display:none}
+  .needs tbody{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+  .needs tr+tr{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+  .needs td{padding:3px 0}
+  .needs .needName{font-size:16px}
+  .needs .needCount{display:inline-block;width:50%;text-align:left;font-size:13px;color:var(--sub)}
+  .needCount span{display:inline}
+  .needCount b{font-size:14px;color:var(--ink)}
+  .needs .needNow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+  .needs .needNow small{margin:0}
+}
