@@ -351,7 +351,14 @@ function eligibility(b,phone=false){
   return badge(c.result+(b.pick.override?' · 보정':''),tone(c.result))+(c.result!=='진행 가능'?[...c.pending].sort(specificFirst).slice(0,phone?1:2).map(k=>`<a class="reason" href="${esc(qualURL(k))}">${esc(label(k))}</a>`).join(' ')+(c.pending.length>(phone?1:2)?`<small>+${c.pending.length-(phone?1:2)}</small>`:''):'');
 }
 // 진행·거절 버튼: 누구에게나 보이고, 누르면 로그인·권한 확인
-const decide=(b,small)=>{const c=b.pick.choice;return `<span class="decide${small?' small':''}">${btn(c==='진행'?'✓ 진행 중 (취소)':'진행','go',b.id,'decideGo'+(c==='진행'?' on':''))}${btn(c==='패스'?'거절됨 (취소)':'거절','drop',b.id,'decideDrop'+(c==='패스'?' on':''))}</span>`};
+const decide=(b,small)=>{
+  const c=b.pick.choice;
+  if(small){
+    const action=(label,act,cl,on)=>btn((on?'✓ ':'')+label,act,b.id,cl+(on?' on':''),
+      `aria-pressed="${on}" aria-label="${label}${on?' 취소':''}" title="${label}${on?' 선택됨 · 다시 누르면 취소':''}"`);
+    return `<span class="decide small">${action('진행','go','decideGo',c==='진행')}${action('거절','drop','decideDrop',c==='패스')}</span>`;
+  }
+  return `<span class="decide">${btn(c==='진행'?'✓ 진행 중 (취소)':'진행','go',b.id,'decideGo'+(c==='진행'?' on':''))}${btn(c==='패스'?'거절됨 (취소)':'거절','drop',b.id,'decideDrop'+(c==='패스'?' on':''))}</span>`};
 function canDecide(){
   if(!session.user){notify('진행·거절은 로그인 후 저장됩니다.',()=>session.signIn?.(),'Google 로그인');session.signIn?.();return false}
   if(!write()){notify(session.role==='pending'?'관리자 승인 대기 중 · 승인되면 누를 수 있습니다.':'권한 확인 중입니다. 잠시 후 다시 누르세요.');return false}
@@ -511,7 +518,10 @@ function board(){
   const p=applied(),[sort,dir]=currentSort(p),phone=media.matches;
   visible=listFor('',p);
   const active=pairs(p),ids=docIds(p);
-  const head=(!page&&!active.length?fitBoard():'')+docFilter(p);
+  const showShortcut=authorized()&&!page;
+  const liveCount=showShortcut?progressItems().filter(x=>!x.reason).length:0;
+  const shortcut=showShortcut?`<a class="button primary glanceLink" href="#/progress">진행${liveCount?' '+liveCount+'건':''} 한눈에</a>`:'';
+  const head=shortcut+(!page&&!active.length?fitBoard():'')+docFilter(p);
   const chip=(title,path,target,on,offPath=page,off=null)=>{
     const filters=cats[path]?{...target,cat:cats[path]}:target;
     return [title,bids.filter(b=>matches(b,filters)).length,on&&off?route(offPath,off):route(path,target),on,on&&off];
@@ -523,7 +533,13 @@ function board(){
   ];
   if(seen())items.push(chip('새 공고',page,{...p,fresh:1},p.fresh,page,{...p,fresh:''}));
   if(canCompare())items.push(chip('진행 가능',page,{...p,result:'진행 가능'},p.result==='진행 가능',page,{...p,result:''}));
-  for(const [k,t] of Object.entries(cats))items.push(chip(t,k,{...p,cat:''},values(p,'cat').includes(t),'',{...params,cat:''}));
+  const selected=values(p,'cat');
+  for(const t of Object.values(cats)){
+    const on=selected.includes(t);
+    const next=on?selected.filter(v=>v!==t):[...selected,t];
+    const count=bids.filter(b=>matches(b,{...p,cat:t})).length;
+    items.push([t,count,route('',{...p,cat:next.join(',')}),on,on]);
+  }
   items.push(chip('마감됨',page,{...p,due:'마감됨'},p.due==='마감됨',page,{...p,due:''}));
   if(phone){
     const order=['전체','사진','영상','행사','오늘 마감','이번 주','마감됨'];
@@ -550,7 +566,7 @@ function board(){
     const boundary=sort==='first'&&fresh(b)&&!fresh(visible[i-1]||{})?`<div class="divider">지난 확인 이후 새 공고</div>`:'';
     return (boundary&&!phone?`<tr><td colspan="9">${boundary}</td></tr>`:boundary)+listRow(b,phone,ids);
   }).join('');
-  return head+controls+(phone?`<div class="cards">${rows}</div>`:`<div class="tableWrap"><table class="board ${p.density?'roomy':''}"><colgroup>${[14,5,25,11,7,12,8,10,8].map(w=>`<col style="width:${w}%">`).join('')}</colgroup>
+  return head+controls+(phone?`<div class="cards">${rows}</div>`:`<div class="tableWrap"><table class="board ${p.density?'roomy':''}"><colgroup>${["14%","5%","auto","11%","7%","12%","8%","10%","126px"].map(w=>`<col style="width:${w}">`).join('')}</colgroup>
     <thead><tr>${Object.keys(sortNames).slice(0,-1).map(k=>sortedHead(k,sort,dir)).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`);
 }
 
@@ -835,13 +851,105 @@ function gate(name){
 }
 const progressRows=p=>bids.filter(b=>(b.pick.choice==='진행'||b.stage==='패스'||b.pick.star)&&(!p.mine||myBid(b))&&(!p.left||b.left.length)&&(!p.stage||p.stage===b.stage)&&(!p.week||insideWeek(b)))
   .sort((a,b)=>{const val=b=>({title:b.title,owner:b.pick.owner,stage:stages.indexOf(b.stage),left:b.left.length,due:b.safe?.at||Infinity,rank:+b.pick.rank||Infinity})[p.order||'rank'];return compare(val(a),val(b))*(p.direction==='desc'?-1:1)});
+let conditions=new Map();
+// 자동 수집 목록에서 빠진 공고도 조건과 진행 기록이 남아 있으면 표시한다.
+function selectedBids(){
+  const list=bids.filter(b=>b.pick.choice==='진행');
+  for(const [id,pick] of session.picks){
+    if(pick.choice!=='진행'||!conditions.has(id)||findBid(id))continue;
+    const {title,org,link}=conditions.get(id);
+    list.push({id,pick,title,org,link,external:true,req:[]});
+  }
+  return list;
+}
+function checkQual(q){
+  const keys=Array.isArray(q.any)?q.any:[];
+  const values=keys.map(k=>{
+    const row=profileRow(k);
+    return row.status?status(row):'확인 필요';
+  });
+  const state=values.includes('보유')?'있음':values.length&&values.every(v=>['없음','만료'].includes(v))?'없음':'확인 필요';
+  const key=keys.slice().sort().join('|');
+  const group=key==='업종_3230|업종_3244'?'영상 업종(3244 또는 3230)':
+    key==='직접생산확인'?key:keys.map(label).sort().join(' 또는 ');
+  return {name:q.name||keys.map(label).join(' 또는 ')||'자격',state,group};
+}
+function conditionTime(value){
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value))return null;
+  const at=Date.parse(value+'+09:00');
+  return Number.isFinite(at)?{at,date:value.slice(0,10),clock:value.slice(11)}:null;
+}
+const stamp=e=>e?Number(e.date.slice(5,7))+'/'+Number(e.date.slice(8))+' '+(e.clock||'시각 확인 필요'):'마감 확인 필요';
+function progressItem(b,now){
+  const c=conditions.get(b.id)||{};
+  const end=conditionTime(c.submit?.at)||b.due||b.safe;
+  const first=conditionTime(c.first?.at)||b.events?.find(e=>e.kind.includes('등록')&&e.at<end?.at);
+  const reason=c.over||(end?.at<now?'제출 마감 지남':'');
+  const next=first?.at>=now&&(!end||first.at<end.at)?first:end;
+  const quals=(c.quals||b.req.map(r=>({name:unique([label(r.key),r.detail]).join(' '),any:[r.key]}))).map(checkQual);
+  return {b,c,end,first,next,reason,quals};
+}
+function progressLine({b,c,end,first,next,reason,quals}){
+  const date=next&&days(next.date);
+  const count=reason?'접수 종료':!next?'기한 미정':date?'D-'+date:'오늘';
+  const list=Array.isArray(c.docs)?c.docs.filter(Boolean):[];
+  const docs=list.join(', ')||(typeof c.docs==='string'&&c.docs)||b.docs;
+  const preview=list.length>3?
+    `서류 ${list.length}가지: ${esc(list.slice(0,3).join(', '))} 외 ${list.length-3}가지`:'';
+  const fieldText=(key,value)=>value?`<div><b>${key}</b> ${esc(value)}</div>`:'';
+  const title=b.title||'공고명 원문 확인';
+  const name=b.external?link(b.link,title)||esc(title):`<a href="${esc(detailURL(b))}">${esc(title)}</a>`;
+  const pending=!conditions.has(b.id)&&!b.req.length&&!docs&&!b.conds&&!b.deadline_text;
+  return `<article class="glanceRow" data-id="${esc(b.id)}">
+    <div><strong>${count}</strong>
+      ${first?`<div class="${next===first?'early':''}">${esc(c.first?.what||first.kind||'먼저 할 일')} ${stamp(first)}${first.at<Date.now()?' (기한 지남)':''}</div>`:''}
+      <div>제출 ${stamp(end)}</div>${reason?`<b class="blocked">${esc(reason)}</b>`:''}
+      <div class="row">${original(b)}${write()?btn('진행 취소','go',b.id,'text'):''}</div></div>
+    <div><strong>${name}</strong><div>${esc(b.org||'발주처 원문 확인')}</div>
+      ${fieldText('금액',c.money||b.amount||'원문 확인')}${fieldText('할 일',c.work||b.work||'원문 확인')}</div>
+    <div>${pending?'<strong>조건 정리 전</strong>':''}
+      ${quals.map(q=>`<div><b class="${q.state==='있음'?'owned':q.state==='없음'?'blocked':'unknown'}">${q.state}</b> ${esc(q.name)}</div>`).join('')||'자격은 원문 확인'}
+      ${!conditions.has(b.id)?fieldText('조건',b.conds):''}</div>
+    <div>${fieldText('인력',c.people)}${fieldText('공동 참여',c.team)}${fieldText('평가',c.score)}${fieldText('참고',c.note)}
+      ${!c.people&&!c.team&&!c.score&&!c.note?'인력과 평가 기준 원문 확인':''}</div>
+    <div>${fieldText('방법',c.submit?.how||b.submit||'원문 확인')}${!c.submit?fieldText('일정',b.deadline_text):''}
+      ${preview||docs?.length>70?`<details data-expand="${esc(b.id)}"><summary><span>${preview||'제출 서류 보기'}</span><b>서류 접기</b></summary>${esc(docs)}</details>`:fieldText('서류',docs||'원문 확인')}</div>
+  </article>`;
+}
+function progressItems(){
+  const now=Date.now();
+  return selectedBids().map(b=>progressItem(b,now));
+}
+function glance(){
+  const items=progressItems();
+  const live=items.filter(x=>!x.reason).sort((a,b)=>(a.next?.at??Infinity)-(b.next?.at??Infinity)||(a.end?.at??Infinity)-(b.end?.at??Infinity));
+  const finished=items.filter(x=>x.reason);
+  const counts=new Map();
+  let blocked=0;
+  for(const item of live){
+    const missing=unique(item.quals.filter(q=>q.state==='없음').map(q=>q.group));
+    if(missing.length)blocked++;
+    for(const key of missing)counts.set(key,(counts.get(key)||0)+1);
+  }
+  const max=Math.max(0,...counts.values());
+  const top=[...counts].filter(([,n])=>n===max).map(([name,n])=>`<b>${esc(name)} ${n}건</b>`);
+  const nearest=live[0];
+  const summary=`<div class="glanceSummary"><strong>진행 중 ${live.length}건</strong>
+    <span>가장 가까운 마감 <b>${nearest?.next?((nearest.next===nearest.first?esc(nearest.c.first?.what||nearest.first.kind)+' ':'제출 ')+stamp(nearest.next)):nearest?'확인 필요':'없음'}</b></span>
+    <span>자격 부족 <b>${blocked}건</b></span>${top.length?`<span>가장 많이 부족한 자격 ${top.join(', ')}</span>`:''}</div>`;
+  const headings='<div class="glanceRow glanceHead"><div>마감순</div><div>공고와 할 일</div><div>회사 자격</div><div>인력과 평가</div><div>제출 방법과 서류</div></div>';
+  return `<section class="glance"><div class="row"><h1>진행</h1>${btn('한눈에','view','','active')}${btn('칸반','view','kanban')}${btn('표','view','table')}</div>
+    ${summary}${live.length?headings+live.map(progressLine).join(''):info('진행 중인 공고가 없습니다. <a href="#/">공고 목록 보기</a>')}
+    ${finished.length?`<details data-expand="closed"><summary>접수 종료 ${finished.length}건과 사유</summary>${finished.map(progressLine).join('')}</details>`:''}</section>`;
+}
 function progress(){
   if(!authorized())return title('진행','진행·접수 공고 현황 (공고를 누르면 상세)')+publicProgress()+(session.user?'':panel('편집',account()));
+  if(!params.view&&!params.mine&&!params.stage&&!params.week&&!params.left)return glance();
   const all=progressRows({}),list=progressRows(params),table=params.view==='table';
   const group=[...stages,...(all.some(b=>b.stage==='미결정')?['미결정']:[])];
   const controls=title('진행','단계별 공고와 남은 서류를 확인하세요. 찜한 공고도 함께 표시됩니다.')+
     `<div class="strip overview">${['전체',...group].map(k=>btn(`${k} <b>${all.filter(b=>k==='전체'||b.stage===k).length}</b>`,'group',k,'chip '+((params.stage||'전체')===k?'active':''))).join('')}</div>
-    <div class="row actions">${btn('칸반','view','kanban',table?'':'active')}${btn('표','view','table',table?'active':'')}
+    <div class="row actions">${btn('한눈에','view')}${btn('칸반','view','kanban',table?'':'active')}${btn('표','view','table',table?'active':'')}
     ${[['mine','내 담당'],['left','미완료 서류만'],['week','이번 주 '+all.filter(insideWeek).length+'건']].map(([k,t])=>btn(t,'toggle',k,'chip '+(params[k]?'active':''))).join('')}</div>`;
   if(!list.length)return controls+info('해당하는 공고가 없습니다. <a href="#/">공고 목록 ›</a>');
   const edit=b=>write()?btn(esc(b.stage)+' ▾','stage',b.id,'chip'):badge(b.stage);
@@ -1030,7 +1138,7 @@ function calendar(b){
 }
 
 function action(act,v){
-  const [bidId,key]=v.split('|'),b=findBid(bidId),p=b?.pick;
+  const [bidId,key]=v.split('|'),b=findBid(bidId)||(act==='go'&&authorized()?selectedBids().find(x=>x.id===bidId):null),p=b?.pick;
   if(['sort','sortBy','chooseSort'].includes(act)&&listing()&&docIds(params).length){
     notify('서류 선택을 해제하면 정렬을 변경할 수 있습니다.');return;
   }
@@ -1039,7 +1147,8 @@ function action(act,v){
     case 'menu':menu();break;
     case 'go':
       if(!canDecide())break;
-      if(p.choice==='진행'){savePick(b,{choice:null,stage:null},'진행 취소 · 미결정으로 돌림',()=>savePick(findBid(b.id),{choice:'진행',stage:p.stage??'진행결정'}));break}
+      if(!b)break;
+      if(p.choice==='진행'){savePick(b,{choice:null,stage:null},'진행 취소 · 미결정으로 돌림',()=>savePick(findBid(b.id)||{id:b.id,pick:session.picks.get(b.id)||{}},{choice:'진행',stage:p.stage??'진행결정'}));break}
       savePick(b,{choice:'진행',stage:'진행결정',pass_reason:''},'진행으로 옮겼습니다 · 진행 탭에서 보입니다.',()=>savePick(findBid(b.id),{choice:p.choice??null,stage:p.stage??null,pass_reason:p.pass_reason??''}));break;
     case 'drop':
       if(!canDecide())break;
@@ -1114,7 +1223,7 @@ function action(act,v){
     case 'density':change({density:params.density?'':'roomy'});break;
     case 'org':go(route(listing()?page:'',{...(listing()?params:{}),org:v}));break;
     case 'mine':go('#/progress?mine=1');break;
-    case 'view':change({view:v});break;
+    case 'view':v?change({view:v}):go('#/progress');break;
     case 'toggle':change({[v]:params[v]?'':'1'});break;
     case 'group':change({stage:v==='전체'||params.stage===v?'':v});break;
     case 'order':change({order:v,direction:(params.order||(page==='sources'?'name':'rank'))===v&&params.direction!=='desc'?'desc':'asc'});break;
@@ -1190,6 +1299,7 @@ function action(act,v){
 function render(){
   if(!loaded)return;
   const previousId=id;
+  const openConditions=[...main.querySelectorAll('.glance details[open]')].map(el=>el.dataset.expand);
   const openGroups=page==='qual'&&!id?[...main.querySelectorAll('.recurring[open]')].map(el=>el.dataset.group):[];
   ({page,id,params}=parse(here()));
   const expanded=page==='bid'&&id===previousId?[...main.querySelectorAll('.detail details')].map(el=>el.open):[];
@@ -1203,6 +1313,7 @@ function render(){
   const docScroll=$('.docStrip')?.scrollLeft||0;
   main.innerHTML=listing()?board():b?bidDetail(b):page==='progress'?progress():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
   if(expanded.length)main.querySelectorAll('.detail details').forEach((el,i)=>{el.open=!!expanded[i]});
+  if(openConditions.length)main.querySelectorAll('.glance details').forEach(el=>el.open=openConditions.includes(el.dataset.expand));
   if(openGroups.length)main.querySelectorAll('.recurring').forEach(el=>el.open=openGroups.includes(el.dataset.group));
   if(docScroll&&$('.docStrip'))$('.docStrip').scrollLeft=docScroll;
   if(listing())fitConditions();
@@ -1270,8 +1381,21 @@ setInterval(()=>{
 },60000);
 async function boot(){
   const load=async name=>{const res=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!res.ok)throw Error(name);return res.json()};
-  const [raw,orgs,report,auto]=await Promise.all([...['bids','sources','meta'].map(load),load('auto_g2b').then(x=>x.bids||[]).catch(()=>[])]);
+  const [raw,orgs,report,auto,extra]=await Promise.all([...['bids','sources','meta'].map(load),load('auto_g2b').then(x=>x.bids||[]).catch(()=>[]),load('conditions').catch(()=>null)]);
+  conditions=new Map(Object.entries(extra?.items||{}).filter(([,c])=>
+    c&&typeof c==='object'&&!Array.isArray(c)&&
+    (c.quals==null||Array.isArray(c.quals)&&c.quals.every(q=>q&&typeof q==='object'))&&
+    (!c.deadline||typeof c.deadline==='string'&&/^\d{4}-\d\d-\d\d$/.test(c.deadline))&&
+    (!c.deadline_text||typeof c.deadline_text==='string')));
   data=mergeRows(raw.concat(auto));sources=orgs;meta=report;
+  for(const b of data){
+    const c=conditions.get(b.id);
+    if(c?.deadline||c?.deadline_text){
+      b.deadline=c.deadline||b.deadline;
+      b.deadline_text=c.deadline_text||b.deadline_text;
+      b.schedule_evidence=[];b.otherDate='';b.schedule_conflict=false;
+    }
+  }
   if(!location.hash.startsWith('#/'))history.replaceState(null,'','#/');
   origin=here();loaded=true;render();
   load('progress').then(p=>{prog=p.items||{};render()}).catch(()=>{});
