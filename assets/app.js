@@ -1,5 +1,15 @@
-import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,schedule,submission,locate,mergeRows,decorate,DOCTAGS,needDocs} from './model.js';
+import {day,today,days,unique,cats,regions,normalize,stages,labels,label,profileKey,status,judge,money,schedule,submission,locate,mergeRows,decorate,DOCTAGS,needDocs} from './model.js';
 import {startAuth} from './auth.js?v=5.32';
+
+for(const type of ['행사','디자인','기타'])labels['직접생산확인_'+type]='직접생산확인('+type+')';
+const laneKeys=['shoot','sns','lecture','event'];
+let lanes={},laneNames={};
+const currentLane=()=>laneKeys.includes(params.lane)?params.lane:'shoot';
+const laneOf=b=>lanes[b.id]??(category(b)==='행사'?'event':'');
+function defaultWork(b){
+  const lane=laneOf(b),item=conditions.get(b.id);
+  return item?.shoot!==false&&(!lane||lane==='shoot'||lane==='lecture'||lane==='sns'&&item?.sns===true);
+}
 
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('#sheet'), bar=$('#bar');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,7 +47,7 @@ const findBid=k=>bids.find(b=>b.id===k);
 const available=()=>bids.filter(b=>!b.closed);
 const insideWeek=b=>b.safe&&b.safe.at>=Date.now()&&days(b.safe.date)<=6-((new Date(today()).getUTCDay()+6)%7);
 const nextWeek=b=>b.safe&&b.safe.at>=Date.now()&&days(b.safe.date)>6-((new Date(today()).getUTCDay()+6)%7)&&days(b.safe.date)<=13-((new Date(today()).getUTCDay()+6)%7);
-const filteredKeys=['cat','region','due','amount','min','max','period','omit','result','org','source','fresh','star','shoot','gap','requires'];
+const filteredKeys=['lane','cat','region','due','amount','min','max','period','omit','result','org','source','fresh','star','shoot','gap','requires'];
 const query=obj=>new URLSearchParams(Object.entries(obj).filter(([,v])=>v!=null&&v!=='')).toString();
 function route(path='',obj={}){const q=query(obj);return '#/'+path+(q?'?'+q:'')}
 const here=()=>location.hash||'#/';
@@ -49,7 +59,7 @@ const parse=hash=>{
 function go(hash){if(hash===here())render();else location.hash=hash}
 const change=patch=>go(route(page+(id?'/'+enc(id):''),{...params,...patch}));
 function detailURL(b,from=here()){return route('bid/'+enc(b.id),{from})}
-function qualURL(k){return route('qual/'+enc(k),{from:here()})}
+function qualURL(k,lane){return route('qual/'+enc(k),{lane,from:here()})}
 const backURL=()=>params.from?.startsWith('#/')?params.from:'#/';
 const back=(text='← 목록')=>`<a href="${esc(backURL())}" data-return>${text}</a>`;
 function notify(msg,action,label='되돌리기'){
@@ -147,13 +157,14 @@ const qualsOf=b=>conditions.get(b.id)?.quals;
 const readReq=b=>!!qualsOf(b)||!!b.req.length;
 const keysOf=b=>unique(qualsOf(b)?.flatMap(q=>q.any||[])??b.req.map(r=>r.key)).sort((a,c)=>keyRank(a)-keyRank(c));
 const matchQuery=(b,q)=>!q||[b.title,b.org,b.work,b.bid_no,b.source,b.conds,...qualification(b).items.map(x=>x.name),...b.req.map(x=>label(x.key)+' '+x.detail)].some(t=>normalize(t).includes(normalize(q)));
-const completeOnly=p=>p.qual!=='all'&&!p.result&&p.gap==null&&p.due!=='마감됨';
+const completeOnly=p=>!p.lane&&p.qual!=='all'&&!p.result&&p.gap==null&&p.due!=='마감됨';
 function matches(b,p){
   if(b.pick.choice==='패스'&&!p.passed)return false;
   if(canCompare()){
     if(p.due!=='마감됨'&&b.closed)return false;
-    if(completeOnly(p)&&(qualification(b).state!=='go'||!p.cat&&category(b)==='행사'||conditions.get(b.id)?.shoot===false))return false; // 요술 1/1: 지금은 촬영만. 행사는 분야를 고르거나 전체에서
+    if(completeOnly(p)&&(!defaultWork(b)||qualification(b).state!=='go'))return false;
   }
+  if(p.lane&&!values(p,'lane').includes(laneOf(b)))return false;
   if(!matchQuery(b,p.q)||p.org&&normalize(b.org)!==normalize(p.org)||p.source&&p.source!==b.source)return false;
   if(p.cat&&!values(p,'cat').includes(category(b))||p.region&&!values(p,'region').includes(regionText(b)))return false;
   if(p.due&&!( {열림:!b.closed,오늘:b.safe?.at>=Date.now()&&days(b.safe.date)===0,'이번 주':insideWeek(b),'다음 주':nextWeek(b),'7일 이내':b.safe?.at>=Date.now()&&days(b.safe.date)<=6,마감됨:b.closed,미확인:!b.safe})[p.due])return false;
@@ -200,7 +211,7 @@ function sortUI(){
     return btn(sortText(key,dir)+(i?'':' · 기본')+(on?(i?' ✓ (다시 누르면 해제)':' ✓'):''),'chooseSort',key+'|'+dir,'text',`aria-pressed="${on}"`);
   }).join('')}</div>`,null,'','sort');
 }
-const multiKeys=['cat','region','result','omit'];
+const multiKeys=['lane','cat','region','result','omit'];
 const values=(p,k)=>p[k]?multiKeys.includes(k)?unique(p[k].split(',')):[p[k]]:[];
 function applied(){
   const p={...params};
@@ -213,7 +224,7 @@ const pairs=p=>filteredKeys.flatMap(k=>values(p,k).map(v=>[k,v]));
 function filterSummary(p,total,extra=''){
   const chips=pairs(p);
   const parts=chips.map(([k,v],i)=>{
-    const text=({result:resultLabels[v],due:v==='열림'?'마감 전만':v,fresh:'새 공고',star:'찜',shoot:'촬영 위주',gap:['지금 가능','하나 부족','둘 이상 부족'][v],period:v+'일',min:'최소 '+v+'만',max:'최대 '+v+'만',omit:v+' 제외',requires:label(v)})[k]||v;
+    const text=({lane:laneNames[v],result:resultLabels[v],due:v==='열림'?'마감 전만':v,fresh:'새 공고',star:'찜',shoot:'촬영 위주',gap:['지금 가능','하나 부족','둘 이상 부족'][v],period:v+'일',min:'최소 '+v+'만',max:'최대 '+v+'만',omit:v+' 제외',requires:label(v)})[k]||v;
     return `<span class="condition"><span>${chips[i-1]?.[0]===k?(k==='omit'?'및':'또는'):'·'}</span>${btn('<span>'+esc(text)+'</span> ✕','remove',i,'chip active')}</span>`;
   });
   const buttons=btn('필터'+(chips.length?' '+chips.length:'')+' ▾','filter','',chips.length?'chip active':'chip')+
@@ -250,10 +261,10 @@ function filters(){
   const totals=Object.fromEntries(areas.map(region=>[region,count({...draft,region})]));
   areas.sort((a,b)=>Number(b===home)-Number(a===home)||totals[b]-totals[a]);
   const section=(title,key,items)=>`<div><h3>${title}${multiKeys.includes(key)&&key!=='omit'?'<span> · 여러 개면 그중 하나만 맞아도</span>':''}</h3><div class="choices">${items.map(v=>
-    btn(esc(key==='result'?resultLabels[v]:key==='due'&&v==='열림'?'마감 전만':key==='period'?v+'일':v)+' <span></span>','option',v,'chip',`data-key="${key}"`)).join('')}</div></div>`;
+    btn(esc(key==='lane'?laneNames[v]:key==='result'?resultLabels[v]:key==='due'&&v==='열림'?'마감 전만':key==='period'?v+'일':v)+' <span></span>','option',v,'chip',`data-key="${key}"`)).join('')}</div></div>`;
   const extra=['amount','min','max','omit','org','source','period','fresh','star','shoot','requires','gap'];
   const judgeFilter=canCompare();
-  openSheet('필터',section('분야','cat',Object.values(cats))+section('지역','region',areas)+
+  openSheet('필터',section('일 종류','lane',laneKeys)+section('분야','cat',Object.values(cats))+section('지역','region',areas)+
     section('마감','due',['열림'])+
     (judgeFilter?section('자격 판정','result',['진행 가능','확인 필요','불가','안 읽음']):'')+
     `<details ${(extra.some(k=>draft[k])||draft.due&&draft.due!=='열림')?'open':''}><summary>추가 조건</summary>
@@ -267,7 +278,7 @@ function filters(){
     ${[['fresh','새 공고'],['shoot','촬영 위주'],...(authorized()?[['star','찜']]:[])].map(([k,t])=>btn(t+' <span></span>','option','1','chip',`data-key="${k}"`)).join(' ')}
     </details>`,()=>go(route('',draft)),'보기','filters');
   const form=sheet.querySelector('form'),footer=sheet.querySelector('footer');
-  footer.innerHTML=`<div>분야·지역·마감${judgeFilter?'·자격 판정':''}은 모두 맞는 공고만 보여요 <b>아직 적용 안 됨</b></div>
+  footer.innerHTML=`<div>일 종류·분야·지역·마감${judgeFilter?'·자격 판정':''}은 모두 맞는 공고만 보여요 <b>아직 적용 안 됨</b></div>
     <button class="primary" type="submit"></button>${btn('닫기 (바꾼 것 버리기)','close','','text')}`;
   function update(){
     for(const el of sheet.querySelectorAll('[data-key]')){
@@ -425,13 +436,15 @@ function rowDocs(b,ids){
   return tags||pending?`<div class="rowDocs">${pending}${tags}</div>`:'';
 }
 function listRow(b,phone,ids){
+  const work=laneNames[laneOf(b)];
+  const kind=esc(category(b))+(work&&work!==category(b)?' <small>'+esc(work)+'</small>':'');
   const target=esc(detailURL(b)),cl=b.closed?'past':'',name=`<a class="bidTitle" href="${target}">${esc(b.title)}</a>`;
   if(phone)return `<article class="bidCard ${cl}" data-href="${target}">
-    <div class="row tiny">${esc(category(b))} ${flags(b)}</div>${name}${eligibility(b)}${rowDocs(b,ids)}
+    <div class="row tiny">${kind} ${flags(b)}</div>${name}${eligibility(b)}${rowDocs(b,ids)}
     <div class="sub">${esc(b.org)} · ${esc(regionText(b))} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</div>
     <div class="spread"><div class="money">${amount(b)}${b.rate!=null?`<small>${esc(b.unit.split('=')[0])}</small>`:''}</div><div class="due">${due(b)}${star(b)}</div></div>${decide(b,true)}</article>`;
   return `<tr class="${cl}" data-href="${target}">
-    <td><div class="row tiny">${eligibility(b)}</div></td><td>${esc(category(b))}</td>
+    <td><div class="row tiny">${eligibility(b)}</div></td><td>${kind}</td>
     <td>${flags(b)} ${name}<small class="clip" title="${esc(b.work)}">${esc(b.work)}</small>${rowDocs(b,ids)}</td>
     <td>${esc(b.org)} ${btn('이 발주처','org',b.org,'text','aria-label="이 발주처로 필터"')}</td>
     <td>${esc(regionText(b))}</td><td class="money">${amount(b)}</td>
@@ -580,13 +593,13 @@ function adviceDetail(b){
   return a?panel(`입찰하면 좋은 것 · ${esc(a.rank)}위`,adviceText(a)+eligibility(b)+edit,'adviceDetail'):edit;
 }
 function qualSwitch(p){
-  if(!canCompare())return '';
+  if(!canCompare()||p.lane)return '';
   const base={...p,qual:'all',result:'',gap:null,due:p.due==='마감됨'?'':p.due};
   const counts={go:0,no:0,fix:0,unread:0};
   for(const b of bids)if(!b.closed&&matches(b,base))counts[qualification(b).state]++;
   const {go,no,fix,unread}=counts,shown=bids.filter(b=>!b.closed&&matches(b,{...base,qual:'go'})).length;
   const link=(key,text,n,on)=>`<a class="chip ${on?'active':''}" href="${esc(route(page,{...base,qual:key}))}" ${on?'aria-current="true"':''}>${text} <b>${n}</b></a>`;
-  return `<div class="qualSwitch">${link('go','촬영 · 자격 완성만',shown,completeOnly(p))}${link('all','전체',go+no+fix+unread,!completeOnly(p)&&p.due!=='마감됨')}<small>부족 ${no} · 확인 중 ${fix} · 안 읽음 ${unread}</small></div>`;
+  return `<div class="qualSwitch">${link('go','추천 일 · 자격 완성만',shown,completeOnly(p))}${link('all','전체',go+no+fix+unread,!completeOnly(p)&&p.due!=='마감됨')}<small>부족 ${no} · 확인 중 ${fix} · 안 읽음 ${unread}</small></div>`;
 }
 function board(){
   if(qualPending()){visible=[];return info(qualLoading)}
@@ -1135,43 +1148,71 @@ function needPage(){
   if(qualPending())return info(qualLoading);
   const more='<a href="#/qual">공고별 조건 통계 보기 →</a>';
   if(needData===undefined)return info('자격·서류 불러오는 중…');
-  if(!needData?.total||!Array.isArray(needData.quals)||!Array.isArray(needData.docs))
+  if(!needData?.lanes||!Array.isArray(needData.quals)||!Array.isArray(needData.docs))
     return info('필요 자격·서류를 불러오지 못했어. '+more);
-  const {quals,docs,total,checked}=needData,compare=canCompare();
+  const {docs,checked,lanes:types}=needData,compare=canCompare();
+  const lane=currentLane(),{total}=types[lane];
+  const quals=needData.quals.map(q=>({...q,stat:q.lanes[lane],parts:q.parts.filter(p=>p.lanes.includes(lane))}))
+    .filter(q=>q.parts.length&&(q.stat.n||q.stat.score)).sort((a,b)=>b.stat.n-a.stat.n||b.stat.score-a.stat.score);
   const states=new Map(),groups=['완료','진행 중','남음'];
   if(compare)for(const item of [...quals.flatMap(q=>q.parts),...docs])
     if(!states.has(item.key))states.set(item.key,needState(item.key));
   const filter=compare&&groups.includes(params.state)?params.state:'';
+  const tabs='<nav class="laneTabs" aria-label="일 종류">'+laneKeys.map(k=>
+    `<a class="chip ${lane===k?'active':''}" ${lane===k?'aria-current="page"':''} href="${esc(route('need',{lane:k,state:filter}))}">${esc(types[k].name)} <b>${types[k].total}</b></a>`).join('')+'</nav>';
   const show=p=>!filter||states.get(p.key)?.group===filter;
   const filters=compare?'<div class="needFilters">'+['',...groups].map(group=>{
     const count=[...states.values()].filter(s=>s.group===group).length;
-    return `<a href="${route('need',group?{state:group}:{})}" class="chip ${filter===group?'active':''}" ${filter===group?'aria-current="true"':''}>${group||'전체'}${group?' <b>'+count+'</b>':''}</a>`;
+    return `<a href="${esc(route('need',{lane,state:group}))}" class="chip ${filter===group?'active':''}" ${filter===group?'aria-current="true"':''}>${group||'전체'}${group?' <b>'+count+'</b>':''}</a>`;
   }).join('')+'</div>':'';
   const now=compare?'<th class="needNow">지금</th>':'';
   const fields=(p,split=false)=>{
     const source=link(p.link,p.where||'바로가기')||esc(p.where);
     const notes=[esc(p.cost),esc(p.period),source].filter(Boolean).join(' · ');
-    const part=p.label?`<strong>${split?`<a href="${qualURL(p.key)}">${esc(p.label)}</a>`:esc(p.label)}</strong> · `:'';
+    const part=p.label?`<strong>${split?`<a href="${esc(qualURL(p.key,lane))}">${esc(p.label)}</a>`:esc(p.label)}</strong> · `:'';
     return (compare?`<td class="needNow">${states.get(p.key).html}</td>`:'')+
       `<td>${part}${esc(p.need)}${notes?'<small>'+notes+'</small>':''}</td>`;
   };
-  const shoot='사진·영상 '+esc(total.shoot)+'곳 중',event='행사 '+esc(total.event)+'곳 중';
   const rows=quals.map(q=>{
     const parts=q.parts.filter(show);
     if(!parts.length)return '';
     const span='rowspan="'+parts.length+'"';
-    const name=`<td ${span} class="needName"><a href="${qualURL(parts[0].key)}">${esc(q.name)}</a></td>`;
-    const count=(label,n)=>`<td ${span} class="needCount"><span>${label} </span><b>${esc(n)}</b>곳</td>`;
-    return '<tbody>'+parts.map((p,i)=>'<tr>'+(i?'':name+count(shoot,q.shoot)+count(event,q.event))+fields(p,q.parts.length>1)+'</tr>').join('')+'</tbody>';
+    const caption=parts[0].key.startsWith('직접생산확인_')?label(parts[0].key):q.name;
+    const name=`<td ${span} class="needName"><a href="${esc(qualURL(parts[0].key,lane))}">${esc(caption)}</a></td>`;
+    const {n,alt,score}=q.stat;
+    const count=`<td ${span} class="needCount"><b>${total?Math.round(n*100/total):0}%</b><small>${total}곳 중 ${n}곳</small>
+      ${alt?`<small>그중 ${alt}곳은 다른 업종으로도 됨</small>`:''}
+      ${score?`<small>${score}곳은 점수에만 들어감</small>`:''}</td>`;
+    return '<tbody>'+parts.map((p,i)=>'<tr>'+(i?'':name+count)+fields(p,q.parts.length>1)+'</tr>').join('')+'</tbody>';
   }).join('');
   const papers=docs.filter(show).map(p=>`<tbody><tr><td class="needName">${esc(p.name)}</td>${fields(p)}</tr></tbody>`).join('');
   const table=(head,body)=>body?`<table><thead><tr>${head}${now}<th>필요한 것</th></tr></thead>${body}</table>`:'';
   return `<div class="needs">${title('필요 자격·서류',esc(checked)+' 기준 · 자격 이름을 누르면 해당 공고를 볼 수 있어요.')}
-    ${filters}
-    ${table('<th class="needName">자격</th><th class="needCount">'+shoot+'</th><th class="needCount">'+event+'</th>',rows)}
+    ${tabs}${filters}
+    ${table('<th class="needName">자격</th><th class="needCount">요구 비율</th>',rows)}
     ${papers?'<h2>제출 서류</h2>'+table('<th class="needName">서류</th>',papers):''}
     ${!rows&&!papers?info('해당하는 항목이 없어요.'):''}
     ${more}</div>`;
+}
+
+function laneDetail(q){
+  const lane=currentLane(),{name,total}=needData.lanes[lane];
+  const part=q.parts.find(p=>p.key===id);
+  const {ids,n,score}=part.lanes.includes(lane)?q.lanes[lane]:{ids:[],n:0,score:0};
+  const links=laneKeys.filter(k=>k!==lane&&q.lanes[k].n).map(k=>{
+    const parts=q.parts.filter(p=>p.lanes.includes(k));
+    const key=(parts.find(p=>p.key===id)||parts[0]).key;
+    return `<a class="chip" href="${esc(route('qual/'+enc(key),{lane:k,from:params.from||'#/need'}))}">${esc(needData.lanes[k].name)} ${q.lanes[k].n}곳</a>`;
+  }).join('');
+  const rows=ids.map(key=>{
+    const b=findBid(key);
+    if(b)return requirementLink(b,canCompare()?badge(qualification(b).title,tone(resultOf(b))):'');
+    const c=conditions.get(key),text=c?.title||key;
+    return `<div class="line bidLink"><div>${link(c?.link,text)||esc(text)}<small class="bidFacts">마감 ${esc(c?.deadline_text||c?.deadline||'미확인')}</small></div></div>`;
+  }).join('');
+  const heading=n?`${name} 공고 ${total}곳 중 ${n}곳에서 요구`:`${name} 공고에서는 요구하지 않아요`;
+  return {heading:esc(heading),body:(score?`<p>${score}곳은 점수에만 들어감</p>`:'')+rows+
+    (links?'<div class="needFilters">'+links+'</div>':'')};
 }
 
 function qualifications(){
@@ -1179,7 +1220,10 @@ function qualifications(){
   const compareCompany=canCompare();
   const list=available(),n=list.length;
   if(id){
-    const {list:required,gained,all}=qualificationBids(id);
+    if(needData===undefined)return info('자격·서류 불러오는 중…');
+    const q=needData?.quals?.find(q=>q.parts.some(p=>p.key===id));
+    const detail=q&&laneDetail(q);
+    const {list:required,gained,all}=detail?{}:qualificationBids(id);
     const row=compareCompany?profileRow(id):null;
     const assume=compareCompany&&params.assume;
     const shown=assume?gained:all;
@@ -1188,10 +1232,10 @@ function qualifications(){
     const caution=['C','D'].includes(g?.grade);
     const details=g?(caution?'<p class="warn">참고 자료 · 공식 기관에서 다시 확인 필요</p>':'')+Object.entries(g).filter(([k])=>!['key','note','memo','file','path','grade','org','agency','cost','period'].includes(k)).map(([k,v])=>line(esc(({name:'자격명',org:'기관',apply:'신청 경로',valid:'유효기간',solo:'개인사업자',link:'공식 출처',agency:'기관',cost:'비용',period:'기간',method:'신청',documents:'서류',url:'원문',validity:'유효기간',requirements:'요건'})[k]||k),link(v,'공식 안내 ↗')||esc(describe(v).replaceAll('[모름]','기관 확인 필요')))).join(''):'취득 방법 정리 중';
     const keyRows=g?['org','agency','cost','period'].filter(k=>g[k]).map(k=>line(({org:'기관',agency:'기관',cost:'비용',period:'기간'})[k],citation(String(g[k])))).join(''):'';
-    return `<div class="narrow">${back('← 돌아가기')}${title(esc(label(id)),'열린 공고 '+n+'곳 중 '+required.length+'곳에서 요구')}<p class="kindLine">${kindTag(id)} ${esc(fixKind(id)[1])}</p>
+    return `<div class="narrow">${back('← 돌아가기')}${title(esc(id.startsWith("직접생산확인_")?label(id):q?.name||label(id)),detail?.heading||'열린 공고 '+n+'곳 중 '+required.length+'곳에서 요구')}<p class="kindLine">${kindTag(id)} ${esc(fixKind(id)[1])}</p>
       ${compareCompany?panel('회사 자격',`<div class="row">${badge(status(row),tone(status(row)))}${esc(row.expiry||'')}${admin()?btn('상태 편집','profile',id):''}</div>${admin()?`<small>${memoHTML(row.memo)} ${esc(row.next)}</small>`:''}${row.edited?`<small>최근 편집 ${esc(row.updatedName)} · ${recent(row.edited)}</small>`:''}`):''}
       ${panel('취득 방법',keyRows+`<details class="howto" ${matchMedia('(max-width:780px)').matches?'':'open'}><summary>신청 경로·유효기간 등 자세히</summary>`+details+(g?.link?(caution?'':'<p>신청 전 공식 기관의 최신 안내를 확인하세요.</p>'):'<p>'+link(...official)+'</p>')+'</details>')}
-      ${panel('요구 공고',(compareCompany?`<div class="row">${btn('갖췄다고 가정 · +'+gained.length+'곳','toggle','assume','chip '+(assume?'active':''),'aria-pressed="'+!!assume+'"')}<small>다른 제한 남음 ${required.filter(b=>!gained.includes(b)&&resultOf(b)!=='진행 가능').length}곳</small></div>`:'')+
+      ${panel('요구 공고',detail?detail.body:(compareCompany?`<div class="row">${btn('갖췄다고 가정 · +'+gained.length+'곳','toggle','assume','chip '+(assume?'active':''),'aria-pressed="'+!!assume+'"')}<small>다른 제한 남음 ${required.filter(b=>!gained.includes(b)&&resultOf(b)!=='진행 가능').length}곳</small></div>`:'')+
         (shown.map(b=>requirementLink(b,compareCompany?badge(assume?'가정 시 가능':qualification(b).title,assume?'ok':tone(resultOf(b))):'')).join('')||info('해당 공고가 없습니다.')))}
       </div>`;
   }
@@ -1567,6 +1611,8 @@ setInterval(()=>{
 async function boot(){
   const load=async name=>{const res=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!res.ok)throw Error(name);return res.json()};
   const [raw,orgs,report,auto,extra]=await Promise.all([...['bids','sources','meta'].map(load),load('auto_g2b').then(x=>x.bids||[]).catch(()=>[]),load('conditions').catch(()=>null)]);
+  lanes=extra?.lanes||{};
+  laneNames=extra?.laneNames||{shoot:'촬영',sns:'SNS 운영',lecture:'강의 영상',event:'행사'};
   conditionsReady=!!extra?.items&&typeof extra.items==="object"&&!Array.isArray(extra.items);
   conditionsFailed=!conditionsReady;
   conditions=new Map(Object.entries(extra?.items||{}).filter(([,c])=>
@@ -1585,7 +1631,7 @@ async function boot(){
   }
   if(!location.hash.startsWith('#/'))history.replaceState(null,'','#/');
   origin=here();loaded=true;render();
-  load('need').catch(()=>null).then(value=>{needData=value;if(page==='need')render()});
+  load('need').catch(()=>null).then(value=>{needData=value;if(page==='need'||page==='qual')render()});
   load('progress').then(p=>{prog=p.items||{};render()}).catch(()=>{});
   if(meta.has_qual_guide)load('qual_guide').then(g=>{guide=g;if(page==='qual')render()}).catch(()=>{});
   startAuth(state=>{

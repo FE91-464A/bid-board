@@ -579,6 +579,9 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 
 /* 필요 자격·서류 */
 .needs{--small:13px}
+.laneTabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.laneTabs .chip{justify-content:center;gap:6px}
+.laneTabs b{font-size:15px}
 .needFilters{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
 .needFilters b{font-size:16px}
 .needs table{table-layout:fixed;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);font-size:14px;margin:12px 0 24px}
@@ -592,13 +595,13 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
   .needs tbody tr + tr td:first-child{padding-left:10px}
 }
 .needName{width:18%;font-weight:600}
-.needCount{width:13%;text-align:center}
-.needCount span{display:none}
-.needCount b{font-size:16px}
+.needCount{width:19%;text-align:center}
+.needCount b{display:block;font-size:21px}
 .needNow{width:17%}
 .needStatus,.memoLink{padding:4px 9px;font-size:13px}
 .memoLink{color:var(--accent);margin:2px}
 @media(max-width:780px){
+  .laneTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .needFilters{gap:6px}
   .needFilters .chip{padding:6px 9px}
   .needs table,.needs tbody,.needs tr,.needs td{display:block;width:100%;border:none}
@@ -608,9 +611,9 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
   .needs tr+tr{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
   .needs td{padding:3px 0}
   .needs .needName{font-size:16px}
-  .needs .needCount{display:inline-block;width:50%;text-align:left;font-size:13px;color:var(--sub)}
-  .needCount span{display:inline}
-  .needCount b{font-size:14px;color:var(--ink)}
+  .needs .needCount{display:grid;grid-template-columns:auto 1fr;column-gap:10px;text-align:left;align-items:center}
+  .needCount small{margin:0}
+  .needCount small+small{grid-column:1/-1}
   .needs .needNow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
   .needs .needNow small{margin:0}
 }
