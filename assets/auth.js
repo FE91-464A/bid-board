@@ -27,7 +27,9 @@ export async function startAuth(publish,report) {
   const stop=()=>{streams.forEach(off=>off());streams=[];};
   const send=patch=>{state={...state,...patch};publish(state);};
   const blank=()=>({signIn,logout,role:null,ready:false,inviteReady:false,profileMissing:false,lastSeen:null,picks:new Map(),people:[],invites:[],profile:null});
-  const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+  // Firestore가 돌려주는 객체는 키 순서가 달라진다. 순서는 빼고 값만 비교한다.
+  const stable=v=>JSON.stringify(v??null,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x);
+  const same=(a,b)=>stable(a)===stable(b);
   const safeProfile=data=>({
     region:data.region||'',
     rows:(data.rows||[]).map(r=>({key:r.key||'',name:r.name||'',status:r.status||'확인 필요',expiry:r.expiry||''}))
