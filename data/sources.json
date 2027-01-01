@@ -1385,5 +1385,45 @@
 "what": "학위수여식·유튜브 용역 알림",
 "checked": "2026-12-31",
 "added": "2026-12-31"
+},
+{
+"name": "한국여자축구연맹 입찰공고",
+"url": "https://www.kwff.or.kr/bid",
+"group": "프로스포츠 구단",
+"what": "행사대행·중계 제작·브랜딩",
+"checked": "2027-01-01",
+"added": "2027-01-01"
+},
+{
+"name": "동서대학교 입찰",
+"url": "https://www.dongseo.ac.kr/kr/index.php?pCode=MN2000196",
+"group": "대학·병원",
+"what": "성과공유회 운영·교육 콘텐츠 제작",
+"checked": "2027-01-01",
+"added": "2027-01-01"
+},
+{
+"name": "나노기술연구협의회 공지",
+"url": "https://www.kontrs.or.kr/news/notice.php",
+"group": "민간·비영리",
+"what": "컨퍼런스 행사대행",
+"checked": "2027-01-01",
+"added": "2027-01-01"
+},
+{
+"name": "국민건강보험 일산병원 입찰정보",
+"url": "https://www.nhimc.or.kr/board/commBoardBidList.do",
+"group": "대학·병원",
+"what": "병원 용역·구매",
+"checked": "2027-01-01",
+"added": "2027-01-01"
+},
+{
+"name": "김천상무프로축구단 공지",
+"url": "https://www.gimcheonfc.com/bd/bd_l.php?buid=news01",
+"group": "프로스포츠 구단",
+"what": "영상 콘텐츠 제작(시즌 전)",
+"checked": "2027-01-01",
+"added": "2027-01-01"
 }
 ]
