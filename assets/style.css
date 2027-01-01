@@ -657,3 +657,34 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 .qualSwitch{scroll-margin-top:72px}
 .qualCell>.badge{display:table;margin-bottom:3px}
 .qualCell div b{background:transparent}
+
+.aiHead{flex-wrap:wrap;gap:4px}
+.aiTabs{margin:16px 0;gap:8px;flex-wrap:wrap}
+.aiTabs .chip{font-size:14px;min-height:40px}
+.aiRow{display:grid;grid-template-columns:2.4fr 1fr 1fr 1.6fr;gap:20px;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);cursor:pointer;margin-bottom:10px;overflow-wrap:anywhere}
+.aiRow:hover{border-color:var(--accent)}
+.aiRow>div{min-width:0}
+.aiRow .bidTitle{display:block;margin-top:8px}
+.aiRow small:first-child{margin:0 0 6px}
+.bookSpecs{display:flex;flex-wrap:wrap;gap:4px 16px;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;color:var(--sub);font-size:13px}
+.bookSpecs b{color:var(--ink);font-weight:500;margin-left:4px}
+.aiPast summary{cursor:pointer;color:var(--sub);padding:16px 0}
+@media(min-width:781px) and (max-width:1040px){
+  .shell nav{gap:10px;font-size:13px}
+  .shell .search{display:none}
+  .shell .brand{margin-right:auto}
+  .shell button[data-act=search]{display:inline-flex!important}
+}
+@media(max-width:900px){
+  .aiRow{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:16px 8px}
+  .aiRow>div:first-child,.aiRow>div:last-child{grid-column:1/-1}
+  .aiRow>div:last-child{border-top:1px solid var(--line);padding-top:12px}
+}
+@media(max-width:480px){
+  .aiTabs{gap:5px;display:grid;grid-template-columns:auto auto auto}
+  .aiTabs .chip{font-size:12px;padding:6px 4px;gap:4px;justify-content:center}
+  .aiHead small{font-size:11px}
+}
+
+@media(max-width:480px){.bookSpecs span:first-child{flex-basis:100%}}
+.decision .bookSpecs{border-top:0;padding-top:0}

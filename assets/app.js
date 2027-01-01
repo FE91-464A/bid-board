@@ -97,9 +97,10 @@ function themeOptions(){
   return '<div class="row">'+Object.entries(themes).map(([v,t])=>btn(t+(theme===v?' ✓':''),'theme',v,theme===v?'chip active':'chip',`aria-pressed="${theme===v}"`)).join('')+'</div>';
 }
 function nav(){
+  const inBooks=page==='bid'&&parse(backURL()).page==='aibook';
   const correction=bids.some(b=>b.change&&b.pick.choice==='진행'&&b.pick.ack!==b.change);
-  return [['','공고'],['progress','진행'+(correction?' •':'')],['need','자격·서류'],['sources','수집 상태'+(sources.some(isNewSource)?' <small class="newMark">새 '+sources.filter(isNewSource).length+'</small>':'')],['admin','관리'+(admin()?'':' <svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" aria-label="관리자 전용"><rect x="1" y="6" width="10" height="7" rx="1"/><path d="M3 6V4a3 3 0 0 1 6 0v2"/></svg>')]].map(([k,t])=>
-    `<a class="${(k===''?(listing()||page==='bid'):k===page||k==='need'&&page==='qual')?'current':''}" href="${route(k)}">${t}${k==='sources'?dot():''}</a>`).join('');
+  return [['','공고'],['aibook','AI 영상·백서'],['progress','진행'+(correction?' •':'')],['need','자격·서류'],['sources','수집 상태'+(sources.some(isNewSource)?' <small class="newMark">새 '+sources.filter(isNewSource).length+'</small>':'')],['admin','관리'+(admin()?'':' <svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" aria-label="관리자 전용"><rect x="1" y="6" width="10" height="7" rx="1"/><path d="M3 6V4a3 3 0 0 1 6 0v2"/></svg>')]].map(([k,t])=>
+    `<a class="${(k===''?(listing()||page==='bid'&&!inBooks):k===page||k==='aibook'&&inBooks||k==='need'&&page==='qual')?'current':''}" href="${route(k)}">${t}${k==='sources'?dot():''}</a>`).join('');
 }
 function dot(){if(meta.failed_count==null&&!meta.failed?.length)return '<span class="dot warn">● 수집 확인</span>';const n=meta.failed?.length||0;return `<span class="dot ${n?'warn':'ok'}" title="수집 실패 ${n}곳">● ${n?'실패 '+n+'곳':'정상'}</span>`}
 function header(){
@@ -390,13 +391,13 @@ function qualification(b){
   qualCache.set(b,{value,session,compare});
   return value;
 }
-function eligibility(b){
+function eligibility(b,limit=4){
   if(qualPending())return qualLoading;
   const {items,state,title,forced}=qualification(b);
   const head=canCompare()?badge(title+(forced?' · 보정':''),state==='go'?'ok':state==='no'?'no':'warn'):'';
   const lines=items.map(x=>`<div><span>${esc(x.name)}</span>${canCompare()?`<b class="${tone(x.state==='있음'?'보유':x.state)}">${esc(x.state)}</b>`:''}</div>`);
-  const rest=lines.length>4?`<details data-bid="${esc(b.id)}"><summary>자격 ${lines.length-4}개 더 보기</summary>${lines.slice(4).join('')}</details>`:'';
-  return `<div class="qualCell">${head}${lines.slice(0,4).join('')}${rest}${!items.length?(qualsOf(b)?'별도 요구 자격 없음':!head?'요구 조건 정리 중':''):''}</div>`;
+  const rest=lines.length>limit?`<details data-bid="${esc(b.id)}"><summary>자격 ${lines.length-limit}개 더 보기</summary>${lines.slice(limit).join('')}</details>`:'';
+  return `<div class="qualCell">${head}${lines.slice(0,limit).join('')}${rest}${!items.length?(qualsOf(b)?'별도 요구 자격 없음':!head?'요구 조건 정리 중':''):''}</div>`;
 }
 // 진행·거절 버튼: 누구에게나 보이고, 누르면 로그인·권한 확인
 const decide=(b,small)=>{
@@ -899,10 +900,51 @@ function publicProgress(){
   const draw=list=>grid(['공고','단계','다음'],list.map(([b,g])=>{const n=g.after.find(a=>!a.done)||{};return [`<a href="${esc(detailURL(b))}">${esc(b.title)}</a><br><small>${esc(b.org)}</small>`,badge(g.stage,AF(g)?'ok':'warn'),esc([n.step,n.at].filter(Boolean).join(' · ')||'-')]}));
   return panel('준비 중',draw(rows.filter(([,g])=>!AF(g))))+panel('접수 완료 → 후속 진행',draw(rows.filter(([,g])=>AF(g))));
 }
+let aiBook,expandedArchive='';
+const aiKind=b=>aiBook?.ids?.[b.id];
+const aiName=k=>aiBook.names?.[k]||(k==='ai'?'AI 영상':'백서·기록집');
+function aiRows({kind}){
+  return bids.filter(b=>['ai','book'].includes(aiKind(b))&&(!kind||aiKind(b)===kind))
+    .sort((a,b)=>Number(a.closed)-Number(b.closed)||(a.safe?.at??Infinity)-(b.safe?.at??Infinity));
+}
+function bookSpecs(b){
+  if(aiKind(b)!=='book')return '';
+  const {pages,copies,print}=conditions.get(b.id)?.book||{};
+  const value=(v,unit)=>esc(typeof v==='number'?v.toLocaleString('ko-KR')+unit:String(v??'').trim()||'모름');
+  return `<div class="bookSpecs"><span>쪽수 <b>${value(pages,'쪽')}</b></span>
+    <span>부수 <b>${value(copies,'부')}</b></span>
+    <span>인쇄 <b>${print===true?'포함':print===false?'미포함':value(print,'')}</b></span></div>`;
+}
+function aiRow(b){
+  const href=esc(detailURL(b));
+  return `<article class="aiRow" data-href="${href}">
+    <div>${badge(aiName(aiKind(b)))}<a class="bidTitle" href="${href}">${esc(b.title)||'모름'}</a>
+      <small>${esc(b.org)||'모름'}</small>${bookSpecs(b)}</div>
+    <div class="money"><small>금액</small>${b.cost==null?'모름':amount(b)}</div>
+    <div class="due"><small>마감</small>${b.safe||b.deadline_text==='상시'?due(b):'모름'}</div>
+    <div><small>요구 자격</small>${readReq(b)?eligibility(b,Infinity):'아직 안 읽음'}</div>
+  </article>`;
+}
+function aiBoard(){
+  if(!aiBook?.ids)return info('공고를 불러오지 못했어요');
+  const all=aiRows({}),kind=['ai','book'].includes(params.kind)?params.kind:'';
+  const rows=all.filter(b=>!kind||aiKind(b)===kind);
+  const live=rows.filter(b=>!b.closed),past=rows.filter(b=>b.closed);
+  const tabs=['','ai','book'].map(k=>{
+    const count=all.filter(b=>!b.closed&&(!k||aiKind(b)===k)).length;
+    return `<a class="chip${kind===k?' active':''}" href="${route('aibook',{kind:k})}" ${kind===k?'aria-current="page"':''}>${k?esc(aiName(k)):'전체'} <b>${count}건</b></a>`;
+  }).join('');
+  const opened=expandedArchive===here();
+  return `<div class="spread aiHead"><h1>AI 영상·백서</h1><small>마지막 확인 ${esc(aiBook.checked)||'모름'}</small></div>
+    <nav class="aiTabs" aria-label="열린 공고">${tabs}</nav>
+    ${live.length?live.map(aiRow).join(''):info('지금 열린 공고가 없어요')}
+    ${past.length?`<details class="aiPast" ${opened?'open':''}><summary>마감된 공고 ${past.length}건</summary>${past.map(aiRow).join('')}</details>`:''}`;
+}
+
 function bidDetail(b){
   const from=backURL(),view=parse(from);
   const related=view.page==='qual'&&view.id?qualificationBids(view.id):null;
-  const seq=related?(canCompare()&&view.params.assume?related.gained:related.all):view.page==='progress'?progressRows(view.params):listFor(view.page,view.params);
+  const seq=related?(canCompare()&&view.params.assume?related.gained:related.all):view.page==='progress'?progressRows(view.params):view.page==='aibook'?aiRows(view.params):listFor(view.page,view.params);
   const i=seq.findIndex(x=>x.id===b.id);
   const next=(n,t)=>i>=0&&seq[i+n]?`<a href="${esc(detailURL(seq[i+n],from))}">${t}</a>`:`<span class="muted">${t}</span>`;
   const s=submission(cleanText(b.deadline_text).replaceAll('–','~')),p=b.pick;
@@ -916,6 +958,7 @@ function bidDetail(b){
     <div class="decisionFacts"><div class="money"><small>금액</small>${amount(b)}${vat(b)&&b.cost!=null?'':'<small>VAT 확인 필요</small>'}</div>
     <div class="due"><small>${b.closed?'마지막 필수 기한':'다음 필수 기한'}</small>${due(b,true)}</div></div>
     ${b.missed&&view.params.due==='열림'&&b.due?.at>=Date.now()?'<small class="warn">제출 마감은 남았지만 이 단계 기한은 지남</small>':''}
+    ${bookSpecs(b)}
     ${line('제출 방법',methods)}
     ${authorized()?line('남은 서류',b.files.length?b.left.length+'개 / 전체 '+b.files.length+'개':'목록 확인 필요')+line('진행 단계',esc(b.stage)):''}
     ${admin()&&b.pick.advice?'':eligibility(b)}
@@ -1506,6 +1549,7 @@ function action(act,v){
 }
 function render(){
   if(!loaded)return;
+  if(page==='aibook')expandedArchive=main.querySelector('.aiPast[open]')?main.dataset.route:'';
   const previousId=id;
   const oldSwitch=listing()&&main.dataset.route===here()?main.querySelector('.qualSwitch'):null;
   const oldTop=oldSwitch?.getBoundingClientRect().top;
@@ -1532,7 +1576,7 @@ function render(){
   main.dataset.route=here();
   main.className=listing()?'listing':'';
   const docScroll=$('.docStrip')?.scrollLeft||0;
-  main.innerHTML=listing()?board():b?bidDetail(b):page==='progress'?progress():page==='need'?needPage():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
+  main.innerHTML=listing()?board():page==='aibook'?aiBoard():b?bidDetail(b):page==='progress'?progress():page==='need'?needPage():page==='qual'?qualifications():page==='sources'?sourcesPage():page==='admin'?management():info('공고 또는 페이지를 찾을 수 없습니다. <a href="#/">전체 목록</a>');
   if(opened.size)main.querySelectorAll('.qualCell details').forEach(x=>x.open=opened.has(x.dataset.bid));
   if(expanded.length)main.querySelectorAll('.detail details').forEach((el,i)=>{el.open=!!expanded[i]});
   if(openConditions.length)main.querySelectorAll('.glance details').forEach(el=>el.open=openConditions.includes(el.dataset.expand));
@@ -1612,6 +1656,7 @@ setInterval(()=>{
 async function boot(){
   const load=async name=>{const res=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!res.ok)throw Error(name);return res.json()};
   const [raw,orgs,report,auto,extra]=await Promise.all([...['bids','sources','meta'].map(load),load('auto_g2b').then(x=>x.bids||[]).catch(()=>[]),load('conditions').catch(()=>null)]);
+  aiBook=extra?.aibook;
   lanes=extra?.lanes||{};
   laneNames=extra?.laneNames||{shoot:'촬영',sns:'SNS 운영',lecture:'강의 영상',event:'행사'};
   conditionsReady=!!extra?.items&&typeof extra.items==="object"&&!Array.isArray(extra.items);
