@@ -1,5 +1,5 @@
 import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,schedule,submission,locate,mergeRows,decorate,DOCTAGS,needDocs} from './model.js';
-import {startAuth} from './auth.js?v=5.30';
+import {startAuth} from './auth.js?v=5.31';
 
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('#sheet'), bar=$('#bar');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -369,7 +369,7 @@ function qualification(b){
   const forced={불가:'no','진행 가능':'go','확인 필요':'fix'}[override];
   const legacy=compare&&!qs&&b.req.length?legacyFit(b):null;
   const state=forced||(!readReq(b)?'unread':!compare?'public':
-    legacy?.box==='go'?'go':lack.length||legacy?.box==='no'?'no':
+    legacy?.box==='go'&&items.every(x=>x.state==='있음')?'go':lack.length||legacy?.box==='no'?'no':
     legacy||items.some(x=>x.state!=='있음')?'fix':'go');
   const count=state==='no'?lack.length:0;
   const title={go:'자격 완성',no:count?count+'개 부족':'자격 부족',fix:'확인 중',unread:'아직 안 읽음'}[state];
