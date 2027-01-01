@@ -498,7 +498,7 @@ function fitCard({b,f}){
   const when=b.safe?'D-'+d+' '+(b.safe.clock||''):b.deadline_text==='상시'?'상시 접수':'기한 확인';
   return `<a class="fitCard" href="${esc(detailURL(b))}">
     <div class="fitTop"><b class="fitDue ${d!==null&&d<=2?'urgent':''}">${esc(when)}</b><b class="fitMoney">${esc(money(b.cost))}</b></div>
-    <div class="fitTitle">${esc(b.title)}</div><div class="fitOrg">${esc([b.org,category(b)].filter(Boolean).join(' · '))}</div>
+    <div class="fitTitle">${esc(b.title)}</div><div class="fitOrg">${esc([b.org,laneNames[laneOf(b)]||category(b)].filter(Boolean).join(' · '))}</div>
     ${f.why.length?`<div class="fitWhy">${f.why.map(w=>`<span class="tag ${f.box}">${esc(w)}</span>`).join('')}</div>`:''}
     ${f.extra?`<small>원문 조건 ${f.extra}개 확인</small>`:''}</a>`;
 }
@@ -508,6 +508,7 @@ function fitBoard(){
   const prof=session.profile;
   const box={go:[],fix:[],no:[]},needs=new Map();
   for(const b of bids){
+    if(!defaultWork(b))continue; // 요술 1/1: 촬영과 행사를 섞지 않는다. 행사·SNS 전체는 목록의 일 종류에서
     const f=fit(b);
     if(f)box[f.box].push({b,f});
   }
@@ -548,7 +549,7 @@ function fitBoard(){
   const toggle=(key,text)=>btn(text+' '+box[key].length+'건 '+(fitView===key?'⌃':'›'),'showFit',fitView===key?'':key,'fitLink '+key,`aria-expanded="${fitView===key}"`);
   return `<section class="fit fitBoard" aria-label="내 서류 기준 판정">
     <div class="fitSummary">
-      <section class="fitHero"><h2>자격 완성 공고</h2>
+      <section class="fitHero"><h2>자격 완성 공고</h2><small>촬영 · 강의 영상 · 조건이 가벼운 SNS 운영만</small>
         <div class="fitCount"><b>${go.length}건</b><strong>${esc(sum)}</strong>${priced.length&&priced.length<go.length?`<small>금액 확인된 ${priced.length}건</small>`:''}</div>
         ${urgent}
         ${btn(go.length+'건 마감 순으로 보기','showFit','go','primary',go.length?'':'disabled')}
