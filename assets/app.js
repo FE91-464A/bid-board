@@ -476,7 +476,7 @@ function fitBoard(){
   const urgent=first?`<a class="fitUrgent" href="${esc(detailURL(first))}">${first.safe?'가장 급한 건 D-'+days(first.safe.date):'마감일 확인'} · ${esc(first.title)} ${esc(money(first.cost))}</a>`:'지금 가능한 공고가 없습니다.';
   const docs=MYDOCS.map(([key,name])=>{
     const value=status(prof.rows?.find(x=>profileKey(x)===key));
-    const [state,cl]=value==='보유'?['있음','have']:['없음','만료'].includes(value)?['없음','lack']:['모름','unk'];
+    const [state,cl]=value==='보유'?['있음','have']:['없음','만료'].includes(value)?['없음','lack']:[value==='부분'?'일부':'모름','unk'];
     const short=key.startsWith('업종_')?name.split(' ').at(-1):key==='유사실적'?key:name;
     return btn(`${esc(short)} <b>${state}</b>`,'docCycle',key,'fitDoc '+cl,`title="${esc(name)} · ${state}" aria-label="${esc(name)} ${state}" ${admin()?'':'disabled'}`);
   }).join('');
@@ -864,15 +864,15 @@ function selectedBids(){
 }
 function checkQual(q){
   const keys=Array.isArray(q.any)?q.any:[];
-  const values=keys.map(k=>{
-    const row=profileRow(k);
-    return row.status?status(row):'확인 필요';
-  });
-  const state=values.includes('보유')?'있음':values.length&&values.every(v=>['없음','만료'].includes(v))?'없음':'확인 필요';
+  const rank=v=>v==='보유'?3:v==='부분'?2:['없음','만료'].includes(v)?0:1;
+  const row=keys.map(profileRow).sort((a,b)=>rank(status(b))-rank(status(a)))[0]||{};
+  const memo=String(row.memo??'').trim();
+  const state=['없음',memo?'확인 중':'확인 필요','일부','있음'][rank(status(row))];
+  const note=admin()&&memo?memo+(row.expiry?' · '+row.expiry+'까지':''):'';
   const key=keys.slice().sort().join('|');
   const group=key==='업종_3230|업종_3244'?'영상 업종(3244 또는 3230)':
     key==='직접생산확인'?key:keys.map(label).sort().join(' 또는 ');
-  return {name:q.name||keys.map(label).join(' 또는 ')||'자격',state,group};
+  return {name:q.name||keys.map(label).join(' 또는 ')||'자격',state,group,note};
 }
 function conditionTime(value){
   if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value))return null;
@@ -908,7 +908,7 @@ function progressLine({b,c,end,first,next,reason,quals}){
     <div><strong>${name}</strong><div>${esc(b.org||'발주처 원문 확인')}</div>
       ${fieldText('금액',c.money||b.amount||'원문 확인')}${fieldText('할 일',c.work||b.work||'원문 확인')}</div>
     <div>${pending?'<strong>조건 정리 전</strong>':''}
-      ${quals.map(q=>`<div><b class="${q.state==='있음'?'owned':q.state==='없음'?'blocked':'unknown'}">${q.state}</b> ${esc(q.name)}</div>`).join('')||'자격은 원문 확인'}
+      ${quals.map(q=>`<div><b class="${q.state==='있음'?'owned':q.state==='없음'?'blocked':'unknown'}">${q.state}</b> ${esc(q.name)}${q.note?`<small class="qualMemo">${esc(q.note)}</small>`:''}</div>`).join('')||'자격은 원문 확인'}
       ${!conditions.has(b.id)?fieldText('조건',b.conds):''}</div>
     <div>${fieldText('인력',c.people)}${fieldText('공동 참여',c.team)}${fieldText('평가',c.score)}${fieldText('참고',c.note)}
       ${!c.people&&!c.team&&!c.score&&!c.note?'인력과 평가 기준 원문 확인':''}</div>

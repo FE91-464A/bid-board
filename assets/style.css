@@ -471,7 +471,8 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 .fitTrack,.fitTrack i{display:block;height:8px;border-radius:9px;background:var(--sunken)}
 .fitTrack i{background:var(--warn)}
 .fitProfile{padding:12px 20px;border-radius:16px}
-.fitDoc{font-size:12px;gap:6px;padding:5px 10px;border:0;border-radius:24px;white-space:nowrap}
+.fitProfile small,.fitDoc{font-size:13px}
+.fitDoc{gap:6px;padding:5px 10px;border:0;border-radius:24px;white-space:nowrap}
 .fitDoc.have{background:var(--ok-bg);color:var(--ok)}
 .fitDoc.lack{background:var(--no-bg);color:var(--no)}
 .fitDoc.unk{background:var(--sunken);color:var(--sub)}
@@ -542,6 +543,7 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 .glanceRow>div>*+div{margin-top:5px}
 .glanceRow strong{display:block;font-size:16px}
 .glanceRow .row{gap:4px 12px}
+.glanceRow .muted{font-size:13px}
 .glanceRow button.text{font-size:13px;padding:4px 0;color:var(--sub)}
 .glanceHead{background:var(--sunken);border-top:1px solid var(--line);border-radius:var(--radius) var(--radius) 0 0;font-weight:600;color:var(--sub)}
 .glanceHead>div{padding-block:9px}
@@ -549,6 +551,7 @@ a.chart.chart.chart>b.none{color:var(--sub);font-weight:500}
 .glance .owned{color:var(--ok)}
 .glance .blocked{color:var(--no)}
 .glance .unknown{color:var(--warn)}
+.glanceRow .qualMemo{display:block;margin:2px 0 0;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
 .glanceRow details{margin-top:6px}
 .glance>details>summary{padding:12px 0;font-weight:600;border-bottom:1px solid var(--line)}
 @media(max-width:1200px){
