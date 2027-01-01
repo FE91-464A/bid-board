@@ -1,5 +1,5 @@
 import {day,today,days,unique,cats,regions,normalize,stages,label,profileKey,status,judge,money,schedule,submission,locate,mergeRows,decorate,DOCTAGS,needDocs} from './model.js';
-import {startAuth} from './auth.js?v=5.31';
+import {startAuth} from './auth.js?v=5.32';
 
 const $=s=>document.querySelector(s), main=$('main'), sheet=$('#sheet'), bar=$('#bar');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -152,7 +152,7 @@ function matches(b,p){
   if(b.pick.choice==='패스'&&!p.passed)return false;
   if(canCompare()){
     if(p.due!=='마감됨'&&b.closed)return false;
-    if(completeOnly(p)&&(qualification(b).state!=='go'||!p.cat&&category(b)==='행사'))return false; // 요술 1/1: 지금은 촬영만. 행사는 분야를 고르거나 전체에서
+    if(completeOnly(p)&&(qualification(b).state!=='go'||!p.cat&&category(b)==='행사'||conditions.get(b.id)?.shoot===false))return false; // 요술 1/1: 지금은 촬영만. 행사는 분야를 고르거나 전체에서
   }
   if(!matchQuery(b,p.q)||p.org&&normalize(b.org)!==normalize(p.org)||p.source&&p.source!==b.source)return false;
   if(p.cat&&!values(p,'cat').includes(category(b))||p.region&&!values(p,'region').includes(regionText(b)))return false;

@@ -14,7 +14,7 @@
      "link": "https://sminfo.mss.go.kr/"
     }
    ],
-   "shoot": 33,
+   "shoot": 51,
    "event": 21
   },
   {
@@ -30,7 +30,7 @@
      "link": ""
     }
    ],
-   "shoot": 38,
+   "shoot": 50,
    "event": 31
   },
   {
@@ -55,7 +55,7 @@
      "link": "https://www.smpp.go.kr/"
     }
    ],
-   "shoot": 32,
+   "shoot": 48,
    "event": 22
   },
   {
@@ -87,7 +87,7 @@
      "link": "https://scil.co.kr/bizrating/"
     }
    ],
-   "shoot": 24,
+   "shoot": 34,
    "event": 16
   },
   {
@@ -112,7 +112,7 @@
      "link": "https://www.gov.kr/"
     }
    ],
-   "shoot": 19,
+   "shoot": 32,
    "event": 0
   },
   {
@@ -128,7 +128,7 @@
      "link": "https://www.g2b.go.kr/"
     }
    ],
-   "shoot": 9,
+   "shoot": 10,
    "event": 1
   },
   {
@@ -144,7 +144,7 @@
      "link": "https://www.swit.or.kr/"
     }
    ],
-   "shoot": 9,
+   "shoot": 11,
    "event": 0
   },
   {
@@ -160,7 +160,7 @@
      "link": "https://www.g2b.go.kr/"
     }
    ],
-   "shoot": 9,
+   "shoot": 11,
    "event": 30
   }
  ],
@@ -230,7 +230,7 @@
   }
  ],
  "total": {
-  "shoot": 70,
+  "shoot": 100,
   "event": 72
  }
 }
